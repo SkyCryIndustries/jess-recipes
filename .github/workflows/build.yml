@@ -47,7 +47,7 @@ jobs:
           echo "$KEYSTORE" | base64 --decode --ignore-garbage > jessrecipes.jks
           printf 'fichier=jessrecipes.jks\nalias=jessrecipes\nmotdepasse=%s\n' "$PASSWORD" > signature.properties
       - name: Essais du classement et de la dictée
-        run: node tests/classement.test.js && node tests/dictee.test.js
+        run: node tests/classement.test.js && node tests/dictee.test.js && node tests/garde.test.js
       - name: Compilation
         run: >
           gradle assembleRelease

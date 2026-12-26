@@ -55,16 +55,18 @@
     <label class="titre" for="ing">Ingrédients</label>
     <ul id="ings"></ul>
     <div class="ligne"><input id="ing" enterkeyhint="next" placeholder="200 g de farine"><button type="button" class="ajout" id="ajoute" aria-label="Ajouter l’ingrédient"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="micro" data-micro="ing" aria-label="Dicter les ingrédients"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
+    <div id="idees" role="group" aria-label="Ingrédients proposés" hidden></div>
+    <button type="button" class="b" id="ouvreGarde" hidden>Choisir dans mes ingrédients</button>
     <button type="button" class="b" id="ouvreIns">Ajouter les instructions (facultatif)</button>
     <div id="insBloc" hidden>
       <label class="titre" for="ins">Instructions <span>facultatif, une étape par ligne</span></label>
       <div class="ligne haute"><textarea id="ins" rows="5" placeholder="Préchauffer le four à 180 °C"></textarea><button type="button" class="micro" data-micro="ins" aria-label="Dicter les instructions"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
     </div>
     <div class="rang" id="rang">
+      <label class="coche"><input type="checkbox" id="auto" checked><span>Rangement automatique</span></label>
       <span class="pastille" id="rangIcone"></span>
-      <div><label for="cat">Catégorie</label><select id="cat"></select></div>
-      <div><label for="style">Style</label><select id="style"></select></div>
-      <p id="rangNote"></p>
+      <div class="rangs"><button type="button" class="choix" id="cat"><span>Catégorie</span><b></b></button><button type="button" class="choix" id="style"><span>Style</span><b></b></button></div>
+      
     </div>
   </form>
   <div class="pied"><button class="b plein" id="enregistre">Enregistrer la recette</button></div>
@@ -85,10 +87,13 @@
 
 <dialog id="majDialog"><h2 id="majTitre"></h2><p id="majDetail" aria-live="polite"></p><progress id="majBarre" max="1"></progress><div class="actions" id="majActions"><button class="b plein" id="majOui"></button><button class="b" id="majNon">Plus tard</button></div></dialog>
 <dialog id="micDialog"><div class="onde" id="onde" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></div><h2 id="micTitre"></h2><p id="micAide"></p><p id="micTexte" aria-live="polite"></p><div class="actions"><button class="b plein" id="micFin">J’ai fini</button></div></dialog>
+<dialog id="choixDialog"><h2 id="choixTitre"></h2><div id="choixListe"></div></dialog>
+<dialog id="gardeDialog"><div class="hautD"><h2>Mes ingrédients</h2><button class="rond" id="gardeFerme" aria-label="Fermer"><svg viewBox="0 0 24 24"><use href="#i-fermer"/></svg></button></div><div id="gardeListe"></div><div class="actions"><button class="b plein" id="gardeOui"></button><button class="b" id="gardeTri"></button></div></dialog>
 <dialog id="question"><h2 id="qTitre"></h2><p id="qTexte"></p><div class="actions"><button class="b plein" id="qOui"></button><button class="b" id="qNon"></button></div></dialog>
 <div id="bulle" role="status" hidden><span></span><button hidden>Annuler</button></div>
 
 <script src="classement.js"></script>
+<script src="garde.js"></script>
 <script src="dictee.js"></script>
 <script src="icones.js"></script>
 <script src="app.js"></script>
