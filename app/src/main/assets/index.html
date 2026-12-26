@@ -54,8 +54,11 @@
     <div class="ligne"><input id="nom" enterkeyhint="next" placeholder="Tarte aux pommes" autocapitalize="sentences"><button type="button" class="micro" data-micro="nom" aria-label="Dicter le nom"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
     <label class="titre" for="ing">Ingrédients</label>
     <ul id="ings"></ul>
-    <div class="ligne"><input id="ing" enterkeyhint="next" placeholder="200 g de farine"><button type="button" class="ajout" id="ajoute" aria-label="Ajouter l’ingrédient"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="micro" data-micro="ing" aria-label="Dicter les ingrédients"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
+    <div class="ligne"><input id="ing" enterkeyhint="next" placeholder="Farine"><button type="button" class="micro" data-micro="ing" aria-label="Dicter les ingrédients"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
     <div id="idees" role="group" aria-label="Ingrédients proposés" hidden></div>
+    <label class="sous" for="qte">Quantité <span>facultatif</span></label>
+    <div class="ligne serre"><input id="qte" inputmode="decimal" enterkeyhint="done" placeholder="200"><button type="button" class="ajout" id="ajoute" aria-label="Ajouter l’ingrédient"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div id="unites" role="group" aria-label="Unité"></div>
     <button type="button" class="b" id="ouvreGarde" hidden>Choisir dans mes ingrédients</button>
     <button type="button" class="b" id="ouvreIns">Ajouter les instructions (facultatif)</button>
     <div id="insBloc" hidden>

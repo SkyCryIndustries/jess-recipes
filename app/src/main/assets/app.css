@@ -92,6 +92,11 @@ h2{font-size:23px}
 #idees{display:flex;gap:8px;overflow-x:auto;margin:-14px -20px 16px;padding:0 20px;scrollbar-width:none}
 #idees::-webkit-scrollbar{display:none}
 #idees button,.jetons button{flex:none;min-height:44px;padding:4px 16px;border-radius:22px;font-weight:700;border:2px solid var(--bleu);color:#23505F;overflow-wrap:anywhere;text-align:left}
+.sous{display:block;font-weight:800;margin:0 0 6px}.sous span{font-weight:500;font-size:15px;margin-left:4px}
+.serre{margin-bottom:10px}
+#unites{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
+#unites button{min-height:44px;min-width:48px;padding:4px 14px;border-radius:22px;font-weight:700;background:#C3D6D9}
+#unites [aria-pressed=true]{background:var(--bleu);color:#fff}
 #ouvreGarde{width:100%;margin-bottom:12px}
 #ings .fac{width:auto;height:36px;flex:none;padding:0 11px;border-radius:18px;border:2px dashed #B79C86;font-size:14px;font-weight:700;color:#6B4C40}
 #ings .fac[aria-pressed=true]{border:2px solid var(--jaune);background:var(--jaune);color:var(--encre)}

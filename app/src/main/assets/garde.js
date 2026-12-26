@@ -55,10 +55,26 @@ function separer(texte, l) {
 function joindre(quantite, nom, l) {
   const q = quantite.trim();
   if (!q) return nom;
+  // Le clavier met une majuscule au nom : « 200 g de Farine » → « 200 g de farine ».
+  if (/^\p{Lu}[^\p{Lu}]*$/u.test(nom)) nom = nom.charAt(0).toLowerCase() + nom.slice(1);
   if (/['’]$/.test(q)) return q + nom;
   if (/[\d½¼¾]$/.test(q) || new RegExp(`(?:^|\\s)${LIEN[l].trim()}$`.replace(/ \|/g, '|').replace(/ \)/g, ')'), 'i').test(q) || new RegExp(`^${DETER[l]}$`, 'i').test(q)) return `${q} ${nom}`;
   if (l === 'fr') return /^[aeiouhyàâéèêëîïôœùû]/i.test(nom) ? `${q} d’${nom}` : `${q} de ${nom}`;
   return `${q} ${l === 'pt' ? 'de' : 'of'} ${nom}`;
+}
+// Unités proposées sous le nom : [au singulier, au pluriel]. La première, vide, compte des pièces.
+const UNITES = {
+  fr: { piece: 'pièce', mots: [['pincée', 'pincées'], ['sachet', 'sachets'], ['gousse', 'gousses'], ['tranche', 'tranches'], ['tasse', 'tasses']], cuil: ['c. à soupe', 'c. à café'] },
+  pt: { piece: 'unidade', mots: [['pitada', 'pitadas'], ['pacote', 'pacotes'], ['dente', 'dentes'], ['fatia', 'fatias'], ['chávena', 'chávenas']], cuil: ['c. de sopa', 'c. de chá'] },
+  en: { piece: 'piece', mots: [['pinch', 'pinches'], ['packet', 'packets'], ['clove', 'cloves'], ['slice', 'slices'], ['cup', 'cups']], cuil: ['tbsp', 'tsp'] },
+};
+const listeUnites = l => ['', 'g', 'kg', 'ml', 'cl', 'dl', 'l', ...UNITES[l].cuil, ...UNITES[l].mots.map(m => m[0])];
+/** « 2 » + « pincée » + « sel » → « 2 pincées de sel ». */
+function composer(nombre, unite, nom, l) {
+  const n = nombre.trim(), m = UNITES[l].mots.find(x => x[0] === unite);
+  const v = /^\d+([.,]\d+)?$/.test(n) ? parseFloat(n.replace(',', '.')) : /^\d+\s*\/\s*\d+$|^[½¼¾]$/.test(n) ? .5 : 2;
+  const u = m ? m[(l === 'fr' ? v >= 2 : v > 1) ? 1 : 0] : unite;
+  return joindre(`${n} ${u}`, nom, l);
 }
 const cleNom = nom => singulier(nom);
 /** Famille d'un ingrédient : l'expression la plus longue, puis la plus proche du début, l'emporte. */
@@ -91,4 +107,4 @@ function proposer(connus, texte, l, sauf = []) {
     .sort((a, b) => (q ? net(b.nom).startsWith(q) - net(a.nom).startsWith(q) : 0) || b.n - a.n || a.nom.localeCompare(b.nom, l));
 }
 const FACULTATIF = /[\s,(]*\b(facultatif|facultative|facultatifs|facultatives|optionnel|optionnelle|en option|opcional|opcionais|optional)\b[)\s.]*$/i;
-if (typeof module !== 'undefined') module.exports = { separer, joindre, famille, retenir, proposer };
+if (typeof module !== 'undefined') module.exports = { separer, joindre, famille, retenir, proposer, composer, listeUnites };

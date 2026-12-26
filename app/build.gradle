@@ -5,7 +5,7 @@ def signFile = rootProject.file('signature.properties')
 if (signFile.exists()) signFile.withInputStream { signProps.load(it) }
 
 // Numéro de version donné par GitHub (-PnumeroVersion=…). La version affichée est « 0.numéro ».
-def numero = (findProperty('numeroVersion') ?: '2') as int
+def numero = (findProperty('numeroVersion') ?: '3') as int
 
 android {
     buildFeatures { buildConfig true }
