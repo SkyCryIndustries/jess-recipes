@@ -5,17 +5,20 @@ def signFile = rootProject.file('signature.properties')
 if (signFile.exists()) signFile.withInputStream { signProps.load(it) }
 
 // Numéro de version donné par GitHub (-PnumeroVersion=…). La version affichée est « 0.numéro ».
-def numero = (findProperty('numeroVersion') ?: '5') as int
+def numero = (findProperty('numeroVersion') ?: '6') as int
 
 android {
     buildFeatures { buildConfig true }
     namespace 'ch.skycry.jessrecipes'
-    compileSdk 35
+    compileSdk 36
+    ndkVersion '28.2.13676358'
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.31.6' } }
     defaultConfig {
         applicationId 'ch.skycry.jessrecipes'
         minSdk 26
         targetSdk 35
-        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        ndk { abiFilters(*(findProperty('processeurs') ?: 'arm64-v8a,armeabi-v7a').split(',')) }
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared', '-DCMAKE_BUILD_TYPE=Release' } }
         versionCode numero
         versionName "0.$numero"
         // -PserveurTest=http://… : seulement pour essayer une mise à jour en local.
@@ -49,4 +52,7 @@ android {
 }
 
 // Lecture du texte d'une photo, sur le téléphone (modèle inclus dans l'app).
-dependencies { implementation 'com.google.mlkit:text-recognition:16.0.1' }
+dependencies {
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.mlkit:genai-prompt:1.0.0'        // IA intégrée au téléphone, si elle existe
+}

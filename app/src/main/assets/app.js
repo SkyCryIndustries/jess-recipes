@@ -40,7 +40,7 @@ function reculer() { pile.pop(); if (ici() === 'accueil') dessinerAccueil(); if 
 function retour() {
   if (occupe) return true;
   if ($('micDialog').open) { finMicro(); return true; }
-  if ($('attenteDialog').open) { Natif.cancelRead(); $('attenteDialog').close(); return true; }
+  if ($('attenteDialog').open) { ia = null; Natif.cancelRead(); $('attenteDialog').close(); return true; }
   const d = document.querySelector('dialog[open]');
   if (d) { if (d.id !== 'majDialog') d.close(); else if (!maj?.running) plusTard(); return true; }
   if (ici() === 'accueil') { if ($('cherche').value) { $('cherche').value = ''; dessinerAccueil(); return true; } return false; }
@@ -152,7 +152,7 @@ $('trouves').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { 
 
 // ---------- un livre ouvert : ses recettes
 let axe = mem.get('axe') === 'style' ? 'style' : 'cat', filtre = null;
-const couvRecette = r => { const [c, a, b] = TONS[r.cat] || TONS.autre, clair = ['#EDB63E', '#8FB6C0'].includes(c); return `<button class="livre mini" data-id="${r.id}" style="--c:${c};--t:${clair ? '#3A1A2C' : '#FFF6DC'}"><div class="feuilles"></div><div class="couv"><b lang="${r.langue}">${esc(r.nom)}</b><svg viewBox="0 0 32 32" aria-hidden="true" style="--a:${a};--b:${b}">${ICONES[r.cat] || ICONES.autre}</svg></div></button>`; };
+const couvRecette = r => { const [c] = TONS[r.cat] || TONS.autre, clair = ['#EDB63E', '#8FB6C0'].includes(c); return `<button class="livre mini" data-id="${r.id}" style="--c:${c};--t:${clair ? '#3A1A2C' : '#FFF6DC'}"><div class="feuilles"></div><div class="couv"><b lang="${r.langue}">${esc(r.nom)}</b><svg viewBox="0 0 50 50" aria-hidden="true">${dessin(r.nom, r.cat)}</svg></div></button>`; };
 function dessiner() {
   const vues = recettes.filter(r => r.langue === livre), L = LIVRES[livre];
   $('livreNom').textContent = L.titre; $('livre').lang = livre;
@@ -178,16 +178,17 @@ let courante = null, pages = [], page = 0, coches = new Set(), cochesDe = null;
 function remplir(garderPage) {
   const r = courante, L = LIVRES[r.langue], [c] = TONS[r.cat] || TONS.autre, B = $('bouquin');
   if (cochesDe !== r.id) { coches = new Set(); cochesDe = r.id; }
+  fin?.();
   B.style.setProperty('--c', c); B.lang = r.langue; B.innerHTML = ''; pages = [];
   const nouvelle = classe => {
     const p = document.createElement('section');
     p.className = 'page ' + (classe || '');
-    p.innerHTML = '<div class="face"></div><div class="dos"></div>';
+    p.innerHTML = '<div class="face"></div>';
     B.append(p); pages.push(p);
     return p.firstChild;
   };
   const video = r.source ? `<button class="b" data-video><svg viewBox="0 0 24 24"><use href="#i-video"/></svg>${L.video}</button>` : '';
-  nouvelle('garde').innerHTML = `<h1>${esc(r.nom)}</h1><p>${esc(dit(r.cat, r.langue))}${r.style === 'aucun' ? '' : ', ' + esc({ fr: x => 'style ' + x.toLowerCase(), pt: x => 'estilo ' + x.toLowerCase(), en: x => x + ' style' }[r.langue](dit(r.style, r.langue)))}</p>${video}<div class="pastille">${pastille(r.cat)}</div>`;
+  nouvelle('garde').innerHTML = `<h1>${esc(r.nom)}</h1><p>${esc(dit(r.cat, r.langue))}${r.style === 'aucun' ? '' : ', ' + esc({ fr: x => 'style ' + x.toLowerCase(), pt: x => 'estilo ' + x.toLowerCase(), en: x => x + ' style' }[r.langue](dit(r.style, r.langue)))}</p>${video}<div class="pastille"><svg viewBox="0 0 50 50" aria-hidden="true">${dessin(r.nom, r.cat)}</svg></div>`;
   // Remplit une page, puis passe à la suivante quand le texte déborde.
   const couler = (titre, balise, lignes) => {
     let face, liste;
@@ -203,46 +204,86 @@ function remplir(garderPage) {
   couler(L.ing, 'ul', r.ingredients.length ? r.ingredients.map((t, i) => `<label><input type="checkbox" data-i="${i}" ${coches.has(i) ? 'checked' : ''}><span>${esc(t)}${(r.facultatifs || []).includes(i) ? ` <em class="facu">(${L.fac})</em>` : ''}</span></label>`) : [L.rien]);
   const etapes = (r.instructions || '').split('\n').map(t => t.trim()).filter(Boolean);
   if (etapes.length) couler(L.ins, 'ol', etapes.map((t, i) => `<i>${i + 1}</i>${esc(t)}`));
-  for (const p of pages) p.firstChild.insertAdjacentHTML('beforeend', '<div class="ombre"></div>');
+  B.insertAdjacentHTML('beforeend', `<svg id="pli" aria-hidden="true" style="display:none"><defs>
+<linearGradient id="gRabat" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#C9B27C"/><stop offset=".12" stop-color="#EBDBAE"/><stop offset=".4" stop-color="#FFFAEA"/><stop offset="1" stop-color="#F1E2B9"/></linearGradient>
+<linearGradient id="gOmbre" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A1A2C" stop-opacity=".42"/><stop offset="1" stop-color="#3A1A2C" stop-opacity="0"/></linearGradient></defs>
+<polygon id="pOmbre" fill="url(#gOmbre)"/><polygon id="pBord1" class="bord"/><polygon id="pBord2" class="bord fin"/><polygon id="pRabat" fill="url(#gRabat)"/></svg>`);
   page = garderPage ? Math.min(page, pages.length - 1) : 0;
   placer();
 }
-/** Met chaque feuille à sa place ; `part` (0 à 1) est l'avancement de la feuille en train de tourner. */
-function placer(tourne = -1, part = 0) {
-  pages.forEach((p, i) => {
-    const t = i === tourne ? part : i < page ? 1 : 0;
-    p.style.transform = `rotateY(${-180 * t}deg)`;
-    p.style.zIndex = i === tourne ? 99 : pages.length - i;
-    p.style.visibility = Math.abs(i - page) <= 1 || i === tourne ? 'visible' : 'hidden';
-    p.inert = i !== page;
-    const o = p.querySelector('.ombre');
-    o.style.opacity = i === tourne ? .28 * Math.sin(Math.PI * t) : tourne >= 0 && i === tourne + 1 ? .34 * (1 - part) : 0;
+// ---------- le pli : la feuille se soulève par le coin, et le reste suit
+/** Partie d'un polygone d'un côté de la droite passant par m, de normale n. */
+function couperPar(poly, m, n, cote) {
+  const d = p => ((p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1]) * cote, r = [];
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length], x = d(a), y = d(b);
+    if (x >= 0) r.push(a);
+    if ((x > 0 && y < 0) || (x < 0 && y > 0)) { const t = x / (x - y); r.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
   });
+  return r;
+}
+const trace = p => p.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ');
+/** Plie la feuille i : son coin (en bas, ou en haut) est tenu au point x, y. */
+function plier(i, x, y, haut) {
+  const p = pages[i], face = p.firstChild, W = p.offsetWidth, H = p.offsetHeight, cy = haut ? 0 : H, oy = haut ? H : 0;
+  // Le papier ne s'étire pas : le coin reste à portée de la reliure.
+  let dx = x, dy = y - cy, l = Math.hypot(dx, dy);
+  if (l > W) { x = dx * W / l; y = cy + dy * W / l; }
+  dy = y - oy; l = Math.hypot(x, dy); const max = Math.hypot(W, H);
+  if (l > max) { x = x * max / l; y = oy + dy * max / l; }
+  const n = [W - x, cy - y], long = Math.hypot(...n), pli = $('pli');
+  if (long < 1) { face.style.clipPath = ''; pli.style.display = 'none'; return; }
+  const m = [(W + x) / 2, (cy + y) / 2], u = [n[0] / long, n[1] / long], cadre = [[0, 0], [W, 0], [W, H], [0, H]];
+  const reste = couperPar(cadre, m, n, -1), leve = couperPar(cadre, m, n, 1);
+  const rabat = leve.map(q => { const d = (q[0] - m[0]) * u[0] + (q[1] - m[1]) * u[1]; return [q[0] - 2 * d * u[0], q[1] - 2 * d * u[1]]; });
+  face.style.clipPath = reste.length > 2 ? `polygon(${reste.map(q => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0,0 0,0 0)';
+  const large = Math.min(long / 2, 130), deg = (id, k, r) => { const g = $(id); g.setAttribute('x1', m[0]); g.setAttribute('y1', m[1]); g.setAttribute('x2', m[0] + u[0] * r * k); g.setAttribute('y2', m[1] + u[1] * r * k); };
+  deg('gRabat', -1, large); deg('gOmbre', 1, Math.min(46, large));
+  pli.style.display = '';
+  $('pOmbre').setAttribute('points', trace(leve));
+  for (const id of ['pBord1', 'pBord2', 'pRabat']) $(id).setAttribute('points', trace(rabat));
+}
+/** Met chaque feuille à sa place. `tourne` : feuille en mouvement ; celle du dessous reste visible. */
+function placer(tourne = -1) {
+  pages.forEach((p, i) => {
+    p.style.zIndex = pages.length - i;
+    p.style.visibility = i === tourne || i === page || (tourne >= 0 && i === tourne + 1) ? 'visible' : 'hidden';
+    p.inert = i !== page;
+    if (i !== tourne) p.firstChild.style.clipPath = '';
+  });
+  if (tourne < 0) $('pli').style.display = 'none';
   $('ouPage').textContent = `Page ${page + 1} sur ${pages.length}`;
   $('avant').disabled = page === 0; $('apres').disabled = page === pages.length - 1;
 }
 let fin = null;
-/** Termine le mouvement de la feuille i jusqu'à la page visée. */
-function finir(i, vers, part) {
-  const p = pages[i], but = vers > i ? 1 : 0;
+/** Amène le coin de la feuille i de `de` jusqu'à la page visée. */
+function finir(i, vers, de, haut, duree) {
   fin?.();
   if (calme()) { page = vers; placer(); return; }
-  placer(i, part);
-  p.getBoundingClientRect();
-  p.classList.add('va');
+  const p = pages[i], W = p.offsetWidth, cy = haut ? 0 : p.offsetHeight, but = vers > i ? -W : W, bosse = duree > 500 ? p.offsetHeight * .16 * (haut ? 1 : -1) : 0;
   page = vers;
-  placer(i, but);
-  const t = setTimeout(() => fin?.(), 520);
-  fin = () => { clearTimeout(t); fin = null; p.classList.remove('va'); placer(); };
+  placer(i);
+  const t0 = performance.now();
+  let image;
+  const pas = t => {
+    const k = Math.min(1, (t - t0) / duree), e = k < .5 && bosse ? 2 * k * k : 1 - (1 - k) ** 2 * (bosse ? 2 : 1);
+    if (k >= 1) { fin?.(); return; }
+    plier(i, de[0] + (but - de[0]) * e, de[1] + (cy - de[1]) * e + bosse * Math.sin(Math.PI * e), haut);
+    image = requestAnimationFrame(pas);
+  };
+  fin = () => { cancelAnimationFrame(image); fin = null; placer(); };
+  plier(i, de[0], de[1], haut);
+  image = requestAnimationFrame(pas);
 }
 function feuilleter(sens) {
   fin?.();
-  if (sens > 0 && page < pages.length - 1) finir(page, page + 1, 0);
-  else if (sens < 0 && page > 0) finir(page - 1, page - 1, 1);
+  const p = pages[page], W = p.offsetWidth, H = p.offsetHeight;
+  if (sens > 0 && page < pages.length - 1) finir(page, page + 1, [W, H], false, 680);
+  else if (sens < 0 && page > 0) finir(page - 1, page - 1, [-W, H], false, 680);
 }
 $('avant').onclick = () => feuilleter(-1);
 $('apres').onclick = () => feuilleter(1);
-{ // La page suit le doigt.
+{ // Le coin de la page suit le doigt.
   const B = $('bouquin');
   let g = null;
   B.addEventListener('pointerdown', e => { if (e.isPrimary && !g) g = { x: e.clientX, y: e.clientY, id: e.pointerId, t: e.timeStamp, i: -1 }; });
@@ -257,20 +298,25 @@ $('apres').onclick = () => feuilleter(1);
       B.setPointerCapture(g.id);
       g.x = e.clientX;
     }
-    // Le bord de la feuille est à cos(angle) × largeur : on garde ce bord sous le doigt.
-    const d = Math.max(0, Math.min(1, -(e.clientX - g.x) * g.sens / (B.clientWidth * .9)));
-    const tour = Math.acos(1 - 2 * d) / Math.PI;
-    g.d = d; g.part = g.sens > 0 ? tour : 1 - tour;
-    placer(g.i, g.part);
+    const p = pages[g.i], W = p.offsetWidth, H = p.offsetHeight, r = B.getBoundingClientRect();
+    g.haut ??= g.y - r.top < r.height / 2;
+    const cy = g.haut ? 0 : H, tire = Math.max(0, -(e.clientX - g.x) * g.sens), part = Math.min(1, tire * 1.8 / (2 * W));
+    // Le coin se soulève d'abord en biais, puis la feuille s'aligne en passant de l'autre côté.
+    const leve = Math.min(H * .24, tire * .75) * (1 - part * part), y = cy + (g.haut ? 1 : -1) * leve + (e.clientY - g.y) * .35 * (1 - part);
+    g.d = part;
+    g.p = [g.sens > 0 ? W - 2 * W * part : -W + 2 * W * part, Math.max(-H * .2, Math.min(H * 1.2, y))];
+    placer(g.i);
+    plier(g.i, g.p[0], g.p[1], g.haut);
   });
   const lacher = e => {
     if (!g || e.pointerId !== g.id) return;
-    const { i, sens, part, d = 0, t } = g;
+    const { i, sens, p, haut, d = 0, t } = g;
     g = null;
     if (i < 0) return;
     glisse = Date.now();
-    const vite = d > .06 && e.timeStamp - t < 260, passe = e.type === 'pointerup' && (d > .28 || vite);
-    finir(i, sens > 0 ? (passe ? page + 1 : page) : (passe ? page - 1 : page), part);
+    if (!p) { placer(); return; }
+    const vite = d > .05 && e.timeStamp - t < 280, passe = e.type === 'pointerup' && (d > .3 || vite);
+    finir(i, sens > 0 ? (passe ? page + 1 : page) : (passe ? page - 1 : page), p, haut, 380);
   };
   B.addEventListener('pointerup', lacher);
   B.addEventListener('pointercancel', lacher);
@@ -579,6 +625,7 @@ function siLibre(action) {
 }
 $('mMain').onclick = () => { $('menuDialog').close(); saisir(null); };
 $('mLien').onclick = () => siLibre(() => ouvrirLien(''));
+$('mVideo').onclick = () => siLibre(() => Natif.pickVideo());
 $('mPhoto').onclick = () => siLibre(() => Natif.takePhoto());
 $('mImage').onclick = () => siLibre(() => Natif.pickPhoto());
 
@@ -593,8 +640,8 @@ function ouvrirLien(url) {
 }
 $('lienColle').onclick = () => { const t = Natif.clipboard() || '', m = t.match(LIEN_VIDEO); if (m) { $('lien').value = m[0]; lireLien(); } else bulleDans('Aucun lien TikTok ou Instagram n’a été copié.'); };
 const bulleDans = t => { $('lienAide').textContent = t; };
-function attendre(t) { $('attenteTitre').textContent = t; $('attenteFleur').innerHTML = fleur('#5A2142'); if (!$('attenteDialog').open) $('attenteDialog').showModal(); }
-$('attenteNon').onclick = () => { Natif.cancelRead(); $('attenteDialog').close(); };
+function attendre(t, pc = -1) { $('attenteTitre').textContent = t; $('attenteBarre').hidden = pc < 0; $('attenteBarre').value = Math.max(0, pc); if ($('attenteDialog').open) return; $('attenteFleur').innerHTML = fleur('#5A2142'); if (!$('attenteDialog').open) $('attenteDialog').showModal(); }
+$('attenteNon').onclick = () => { ia = null; Natif.cancelRead(); $('attenteDialog').close(); };
 function lireLien() {
   const m = $('lien').value.trim().replace(/^(?!https?:)(?=\S+\.\w)/i, 'https://').replace(/^http:/i, 'https:').match(LIEN_VIDEO);
   if (!m) { bulleDans('Ce n’est pas un lien TikTok ou Instagram.'); $('lien').focus(); return; }
@@ -608,27 +655,58 @@ $('lienOui').onclick = () => {
   const t = $('lienTexte').value.trim();
   if (!t) { $('lienTexte').focus(); return; }
   $('lienDialog').close();
-  remplirDepuis(lireRecette(t, langueParDefaut()), lienEnCours);
+  if (!rediger(t, '', lienEnCours, '')) remplirDepuis(lireRecette(t, langueParDefaut()), lienEnCours);
 };
 $('lienSans').onclick = () => { $('lienDialog').close(); remplirDepuis({ langue: langueParDefaut(), nom: '', ingredients: [], instructions: '' }, lienEnCours); };
 const langueParDefaut = () => pile.includes('livre') ? livre : mem.get('langue') || 'fr';
+/** L'IA du téléphone rédige, l'app vérifie. Sans IA, la méthode de l'app suffit. */
+let ia = null, numeroIA = 0;
+function rediger(description, paroles, url, note) {
+  const secours = assembler(description, paroles, langueParDefaut());
+  if (!secours.ingredients.length && !secours.instructions) return false;
+  ia = { id: ++numeroIA, secours, url, note, source: `${description}\n${paroles}` };
+  attendre('J’écris la recette au propre…');
+  Natif.write(ia.id, consigneIA(description, paroles, secours.langue));
+  return true;
+}
 /** Ouvre la saisie déjà remplie, pour vérifier avant d'enregistrer. */
-function remplirDepuis(r, url) {
+function remplirDepuis(r, url, note = '') {
   saisir(null, { ...r, choix: {}, source: url || '' });
   change();
   const n = r.ingredients.length, e = r.instructions ? r.instructions.split('\n').length : 0;
-  bulle(n || e ? `Trouvé : ${n} ingrédient${n > 1 ? 's' : ''}${e ? ` et ${e} étape${e > 1 ? 's' : ''}` : ''}. Vérifie avant d’enregistrer.` : 'Le lien est gardé. Écris la recette ici.');
+  bulle(note + (n || e ? `Trouvé : ${n} ingrédient${n > 1 ? 's' : ''}${e ? ` et ${e} étape${e > 1 ? 's' : ''}` : ''}. Vérifie avant d’enregistrer.` : 'Écris la recette ici.'));
 }
 /** Réponses du téléphone : description de la vidéo ou texte de la photo. */
 function recu(quoi, d) {
+  if (quoi === 'etat') { if ($('attenteDialog').open) attendre(d.t, d.p); return; }
+  if (quoi === 'ia') {
+    if (!ia || ia.id !== d.id) return;
+    const { secours, url, note, source } = ia;
+    ia = null;
+    $('attenteDialog').close();
+    remplirDepuis((d.texte && verifierIA(d.texte, secours, source, secours.langue)) || secours, url, note);
+    return;
+  }
+  if (quoi === 'modele') {
+    if ($('attenteDialog').open) $('attenteDialog').close();
+    demander('Quelqu’un parle dans la vidéo', `Pour comprendre les paroles, l’app doit télécharger un module de ${d.mo} Mo, une seule fois. Mieux vaut être en wifi.`, 'Télécharger', 'Continuer sans les paroles', () => { attendre('Téléchargement…', 0); Natif.speechModel(true); });
+    $('qNon').onclick = () => { $('question').close(); attendre('J’écris la recette au propre…'); Natif.speechModel(false); };
+    return;
+  }
   if ($('attenteDialog').open) $('attenteDialog').close();
   if (quoi === 'lien') {
-    const r = lireRecette(d.texte, langueParDefaut());
-    if (r.ingredients.length || r.instructions) { remplirDepuis(r, d.url); return; }
+    const note = { musique: 'Personne ne parle dans la vidéo. ', erreur: 'Le son n’a pas pu être lu. ' }[d.etat] || '';
+    if (rediger(d.texte, d.paroles || '', d.url, note)) return;
+    if (!d.url) {
+      if (d.paroles) remplirDepuis({ langue: langueDe(d.paroles, langueParDefaut()), nom: '', ingredients: [], instructions: '' }, '', 'Je n’ai pas reconnu de recette dans les paroles. ');
+      else bulle(note + (d.etat === 'refus' ? '' : 'Aucune recette trouvée.'));
+      return;
+    }
     lienEnCours = d.url;
     ouvrirLien(d.url); lienEnCours = d.url;
     $('lienTitre').textContent = d.texte ? 'Pas de recette dans la description' : 'Description introuvable';
-    $('lienAide').textContent = d.texte ? 'La recette est peut-être dite dans la vidéo ou écrite en commentaire. Colle le texte ici, ou garde juste le lien.' : 'La vidéo est peut-être privée, ou internet est coupé. Colle sa description ici, ou garde juste le lien.';
+    const insta = /instagram/i.test(d.url);
+    $('lienAide').textContent = (insta ? 'Instagram ne laisse pas l’app écouter la vidéo. Enregistre-la sur ton téléphone, puis choisis « Vidéo du téléphone ».' : d.texte ? 'La recette est peut-être écrite à l’image ou en commentaire.' : 'La vidéo est peut-être privée, ou internet est coupé.') + ' Tu peux aussi coller le texte ici, ou garder juste le lien.';
     $('lienSaisie').hidden = true; $('lienTexte').hidden = $('lienSans').hidden = false;
     $('lienTexte').value = d.texte || '';
     return;
@@ -693,7 +771,7 @@ const app = {
   update(u) { maj = u; dessinerMaj(); },
   voice: voix,
   recu, partage,
-  lecture() { attendre('Lecture de la photo…'); },
+  lecture(q) { for (const d of document.querySelectorAll('dialog[open]')) if (!['majDialog', 'question'].includes(d.id)) d.close(); attendre(q === 'video' ? 'J’écoute s’il y a des paroles…' : 'Lecture de la photo…'); },
   back: retour,
 };
 dessinerAccueil();

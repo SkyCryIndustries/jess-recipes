@@ -1,0 +1,22 @@
+# Reconnaissance des paroles sur le téléphone : whisper.cpp et le détecteur de voix Silero.
+cmake_minimum_required(VERSION 3.22)
+project(paroles C CXX)
+include(FetchContent)
+FetchContent_Declare(whisper
+  URL https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.9.6.tar.gz)
+set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
+  # Une version du calcul par génération de processeur ; la plus rapide est choisie sur le téléphone.
+  set(GGML_BACKEND_DL ON CACHE BOOL "" FORCE)
+  set(GGML_CPU_ALL_VARIANTS ON CACHE BOOL "" FORCE)
+endif()
+FetchContent_MakeAvailable(whisper)
+add_library(paroles SHARED paroles.cpp)
+target_link_libraries(paroles whisper log)
+target_link_options(paroles PRIVATE "-Wl,-z,max-page-size=16384")

@@ -22,7 +22,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -47,7 +47,11 @@ jobs:
           echo "$KEYSTORE" | base64 --decode --ignore-garbage > jessrecipes.jks
           printf 'fichier=jessrecipes.jks\nalias=jessrecipes\nmotdepasse=%s\n' "$PASSWORD" > signature.properties
       - name: Essais du classement et de la dictée
-        run: node tests/classement.test.js && node tests/dictee.test.js && node tests/garde.test.js && node tests/idees.test.js && node tests/lecture.test.js
+        run: node tests/classement.test.js && node tests/dictee.test.js && node tests/garde.test.js && node tests/idees.test.js && node tests/lecture.test.js && node tests/resume.test.js && node tests/dessins.test.js
+      - name: Outils pour la partie écoute (C++)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;28.2.13676358" "cmake;3.31.6" > /dev/null
       - name: Compilation
         run: >
           gradle assembleRelease

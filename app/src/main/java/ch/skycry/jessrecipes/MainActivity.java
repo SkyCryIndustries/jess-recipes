@@ -33,12 +33,13 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int MIC = 1, NOTIF = 2, CAMERA = 3, GALLERY = 4;
+    private static final int MIC = 1, NOTIF = 2, CAMERA = 3, GALLERY = 4, VIDEO = 5;
     private WebView web;
     private Dictation voice;
     private Importer importer;
     private String shared;                 // texte partagé depuis une autre app, tant que la page n'est pas prête
-    private Uri photo;
+    private Uri photo, video;
+    private final Writer writer = new Writer();
     private AtomicFile file;
     private boolean loaded, visible, dead, update;
     private int top, bottom;
@@ -121,6 +122,8 @@ public final class MainActivity extends Activity {
     /** « Partager » depuis TikTok ou Instagram. */
     private void share(Intent i) {
         if (!Intent.ACTION_SEND.equals(i.getAction())) return;
+        @SuppressWarnings("deprecation") Uri file = i.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (file != null && i.getType() != null && i.getType().startsWith("video/")) { video = file; return; }
         String t = i.getStringExtra(Intent.EXTRA_TEXT);
         if (t != null && t.length() < 20000) shared = t;
     }
@@ -128,6 +131,7 @@ public final class MainActivity extends Activity {
     private void pushShared() {
         if (!loaded) return;
         if (shared != null) { js("app.partage(" + JSONObject.quote(shared) + ")"); shared = null; }
+        if (video != null) { js("app.lecture('video')"); importer.video(video); video = null; }
         if (photo != null) { js("app.lecture()"); importer.photo(photo); photo = null; }
     }
 
@@ -143,6 +147,7 @@ public final class MainActivity extends Activity {
         if (result != RESULT_OK) return;
         if (code == CAMERA && PhotoProvider.file(this).length() > 0) photo = PhotoProvider.uri(this);
         if (code == GALLERY && data != null) photo = data.getData();
+        if (code == VIDEO && data != null) video = data.getData();
         pushShared();
     }
 
@@ -234,7 +239,21 @@ public final class MainActivity extends Activity {
 
         /** Description de la vidéo ; répond par app.recu('lien', …). */
         @JavascriptInterface public void readLink(String url) { runOnUiThread(() -> importer.link(url)); }
-        @JavascriptInterface public void cancelRead() { runOnUiThread(importer::cancel); }
+        @JavascriptInterface public void cancelRead() { runOnUiThread(() -> { importer.cancel(); Speech.stop(); }); }
+
+        /** Télécharger le modèle de reconnaissance vocale, ou continuer sans les paroles. */
+        @JavascriptInterface public void speechModel(boolean yes) { runOnUiThread(() -> importer.model(yes)); }
+
+        /** Rédaction par l'IA du téléphone ; répond par app.recu('ia', …). */
+        @JavascriptInterface public void write(int id, String prompt) {
+            runOnUiThread(() -> writer.write(prompt, t -> {
+                if (loaded) js("app.recu('ia',{id:" + id + ",texte:" + (t == null ? "null" : JSONObject.quote(t)) + "})");
+            }));
+        }
+
+        @JavascriptInterface public void pickVideo() {
+            runOnUiThread(() -> ask(new Intent(Intent.ACTION_GET_CONTENT).setType("video/*").addCategory(Intent.CATEGORY_OPENABLE), VIDEO));
+        }
 
         @JavascriptInterface public void takePhoto() {
             runOnUiThread(() -> {

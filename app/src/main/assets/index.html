@@ -93,14 +93,15 @@
 <dialog id="micDialog"><div class="onde" id="onde" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></div><h2 id="micTitre"></h2><p id="micAide"></p><p id="micTexte" aria-live="polite"></p><div class="actions"><button class="b plein" id="micFin">J’ai fini</button></div></dialog>
 <dialog id="menuDialog"><h2>Ajouter une recette</h2><div class="menu">
 <button id="mMain"><svg viewBox="0 0 24 24"><use href="#i-crayon"/></svg><span><b id="mMainT">Écrire ou dicter</b><small id="mMainS">Ingrédient par ingrédient</small></span></button>
-<button id="mLien"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg><span><b>Lien TikTok ou Instagram</b><small>L’app lit la description de la vidéo</small></span></button>
+<button id="mLien"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg><span><b>Lien TikTok ou Instagram</b><small>L’app lit la description et écoute les paroles</small></span></button>
+<button id="mVideo"><svg viewBox="0 0 24 24"><use href="#i-film"/></svg><span><b>Vidéo du téléphone</b><small>L’app écoute ce qui est dit</small></span></button>
 <button id="mPhoto"><svg viewBox="0 0 24 24"><use href="#i-photo"/></svg><span><b>Photo d’une feuille</b><small>L’app recopie le texte</small></span></button>
 <button id="mImage"><svg viewBox="0 0 24 24"><use href="#i-image"/></svg><span><b>Image du téléphone</b><small>Une photo ou une capture d’écran</small></span></button></div></dialog>
 <dialog id="lienDialog"><h2 id="lienTitre">Lien de la vidéo</h2><p id="lienAide"></p>
 <div id="lienSaisie"><div class="ligne serre"><input id="lien" type="url" inputmode="url" enterkeyhint="go" placeholder="https://www.tiktok.com/…" aria-label="Lien de la vidéo"><button type="button" class="b" id="lienColle">Coller</button></div></div>
 <textarea id="lienTexte" rows="6" placeholder="Colle ici la description de la vidéo" aria-label="Description de la vidéo" hidden></textarea>
 <div class="actions"><button class="b plein" id="lienOui">Lire la recette</button><button class="b" id="lienSans" hidden>Garder juste le lien</button></div></dialog>
-<dialog id="attenteDialog"><div class="tourne-fleur" id="attenteFleur"></div><h2 id="attenteTitre"></h2><div class="actions"><button class="b" id="attenteNon">Annuler</button></div></dialog>
+<dialog id="attenteDialog"><div class="tourne-fleur" id="attenteFleur"></div><h2 id="attenteTitre" aria-live="polite"></h2><progress id="attenteBarre" max="100" hidden></progress><div class="actions"><button class="b" id="attenteNon">Annuler</button></div></dialog>
 <dialog id="choixDialog"><h2 id="choixTitre"></h2><div id="choixListe"></div></dialog>
 <dialog id="gardeDialog"><div class="hautD"><h2>Mes ingrédients</h2><button class="rond" id="gardeFerme" aria-label="Fermer"><svg viewBox="0 0 24 24"><use href="#i-fermer"/></svg></button></div><div id="gardeListe"></div><div class="actions"><button class="b plein" id="gardeOui"></button><button class="b" id="gardeTri"></button></div></dialog>
 <dialog id="question"><h2 id="qTitre"></h2><p id="qTexte"></p><div class="actions"><button class="b plein" id="qOui"></button><button class="b" id="qNon"></button></div></dialog>
@@ -111,7 +112,9 @@
 <script src="idees.js"></script>
 <script src="dictee.js"></script>
 <script src="lecture.js"></script>
+<script src="resume.js"></script>
 <script src="icones.js"></script>
+<script src="dessins.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

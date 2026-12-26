@@ -21,17 +21,20 @@ function nettoyer(t) {
     // Dans une description, deux espaces ou une tabulation remplacent un retour à la ligne.
     .replace(/\t+| {2,}/g, '\n')
     .replace(/[\p{Extended_Pictographic}\u{1f1e6}-\u{1f1ff}\u{1f3fb}-\u{1f3ff}\ufe0f\u200d\u20e3]+/gu, m => /[©®™]/.test(m) ? m : ' ')
-    .replace(/[•·▪●○◦‣✓➢◆■□]/g, '\n').replace(/(^|\s)[-–—*]\s*(?=[\p{L}\d½¼¾⅓⅔])/gu, (m, a, i, s) => /[\p{L})]\s$/u.test(s.slice(Math.max(0, i - 1), i + 1)) && /^\s?[-–—*]\s+\p{Ll}/u.test(m + s.slice(i + m.length, i + m.length + 1)) && !/\d/.test(s.slice(i, i + 12)) ? m : '\n')
+    .replace(/[•·▪●○◦‣✓➢◆■□]/g, '\n').replace(/(^|\s)[-–—*]\s*(?=[\p{L}\d½¼¾⅓⅔])/gu, (m, a, i, s) => a && a !== '\n' && /[\p{L})]\s$/u.test(s.slice(Math.max(0, i - 1), i + 1)) && /^\s?[-–—*]\s+\p{Ll}/u.test(m + s.slice(i + m.length, i + m.length + 1)) && !/\d/.test(s.slice(i, i + 12)) ? m : '\n')
     .replace(/⅓/g, '1/3').replace(/⅔/g, '2/3').replace(/⅛/g, '1/8').replace(/(\d)([½¼¾])/g, '$1 $2')
     .replace(/\bgrs?\b\.?/gi, 'g').replace(/(\d)grs?\b/gi, '$1g')
-    .replace(/(^|[\s\d])c(?:\.?\s?[àa]\.?\s?|\.)s(?:oupe)?\b\.?/gim, '$1c. à soupe').replace(/(^|[\s\d])c(?:\.?\s?[àa]\.?\s?|\.)c(?:af[ée])?\b\.?/gim, '$1c. à café')
+    // Toutes les façons d'écrire les cuillères : càs, cas, c.à.s, c. à soupe, cuil. à café, 2c à café…
+    .replace(/(^|[\s\d(])(?:c|cc|cuil|cuill?|cuillères?|cuilleres?)\.?\s?[àa]\.?\s?(?:soupes?|s)\.?(?![\p{L}])/gimu, '$1 c. à soupe').replace(/(^|[\s\d(])(?:c|cuil|cuill?|cuillères?|cuilleres?)\.?\s?[àa]\.?\s?(?:caf[ée]s?|th[ée]s?|c)\.?(?![\p{L}])/gimu, '$1 c. à café')
+    .replace(/(\d)\s?(?:cs|c\.\s?s)\.?(?![\p{L}])/giu, '$1 c. à soupe').replace(/(\d)\s?(?:cc|c\.\s?c)\.?(?![\p{L}])/giu, '$1 c. à café')
+    .replace(/(\d)\s?c(?:olher(?:es)?|ol)?\.?\s?(?:de\s)?sopa(?![\p{L}])/giu, '$1 c. de sopa').replace(/(\d)\s?c(?:olher(?:es)?|ol)?\.?\s?(?:de\s)?chá(?![\p{L}])/giu, '$1 c. de chá')
     .replace(FIN, '\n').replace(/\b(?:c|o|0|a)eufs?\b/g, m => /s$/.test(m) ? 'œufs' : 'œuf').replace(/\b[bB](?:c|o)euf\b/g, 'bœuf').replace(/\bOeuf/g, 'Œuf').replace(/ {2,}/g, ' ').replace(/ ([.,])(?=\s|$)/gm, '$1');
 }
 
 const NOMBRE_SEUL = /(?:\d|[½¼¾])/;
 /** Une ligne de la partie ingrédients → un ou plusieurs ingrédients bien écrits, ou [] si ce n'en est pas un. */
 function lireIngredient(ligne, l, sur) {
-  let t = ligne.replace(/^\s*(?:\d{1,2}[.)]\s+)/, '').replace(/[\s:;.,!]+$/, '').trim();
+  let t = ligne.replace(/^\s*(?:\d{1,2}[.)]\s+)/, '').replace(/[\s:;.,!]+$/, '').replace(/^(?:environ|à peu près|cerca de|about|approx\.?|slightly (?:less|more) than)\s+(?=[\d½¼¾])/i, '').trim();
   if (!t || PARTS.test(t)) return [];
   const opt = t.match(/^(?:facultatif|optionnel|opcional|optional)\s*:\s*(.+)/i);
   if (opt) return lireIngredient(opt[1], l, true).map(x => `${x} (${LIVRES_FAC[l]})`);
@@ -43,7 +46,7 @@ function lireIngredient(ligne, l, sur) {
   t = t.replace(/\s*\([^)]*\)?/g, m => { par.push(m.trim()); return ` ¤${par.length - 1}¤`; });
   t = t.replace(/,\s*([^,\d]+)(?=$|,)/g, (m, x) => { const y = x.trim(); return y.split(' ').length > 1 && famille(y) !== 'autre' || y.split(' ').length <= 2 && famille(y) !== 'autre' ? m : (par.push(`(${y})`), ` ¤${par.length - 1}¤`); });
   const rendre = x => x.replace(/\s*¤(\d+)¤/g, (m, i) => ' ' + par[i]).replace(/\s+/g, ' ').trim();
-  return ingredients(t.replace(/(\d)\.(\d)/g, '$1,$2').replace(/\bc\. (à|de) /g, 'c¦ $1 '), l).map(y => {
+  return ingredients(t.replace(/(\d)\.(\d)/g, '$1,$2').replace(/(^|[^\p{L}])c\. (à|de) /gu, '$1c¦ $2 '), l).map(y => {
     const x = y.replace(/¦/g, '.').replace(/^(\d\S*(?: \S+)?(?: d[e’'])? ?)(\p{Lu})(?=\p{Ll})/u, (m, a, b) => a + b.toLowerCase());
     const nu = x.replace(/\s*¤\d+¤/g, '').trim(), q = separer(nu, l), mots = nu.split(' ').length;
     if (!q.nom || PARTS.test(nu)) return null;
@@ -86,6 +89,8 @@ function lireNom(lignes) {
   const c = lignes.map(x => coupe(x).split(/[.!?:…]/)[0]).find(x => propre(x).length > 2 && propre(x).length <= 60 && !VERBES.test(x.trim()));
   return c ? beau(c) : '';
 }
+
+const nomDuMotCle = m => ({ crepe: 'Crêpes', gateau: 'Gâteau', pate: 'Pâtes', gauffre: 'Gaufres', gaufre: 'Gaufres', puree: 'Purée', boulette: 'Boulettes', pancake: 'Pancakes', cookie: 'Cookies', brownie: 'Brownies' })[singulier(m)] || (m && majuscule(m.toLowerCase()));
 
 /** hauteurs : taille d'écriture de chaque ligne, pour une photo (le titre est écrit plus gros). */
 function lireRecette(texte, defaut = 'fr', hauteurs = null) {
@@ -135,7 +140,7 @@ function lireRecette(texte, defaut = 'fr', hauteurs = null) {
   }
   nom ||= lireNom(intro);
   // Rien dans le texte : un mot-clé comme #crepes dit souvent de quel plat il s'agit.
-  if (!nom) nom = lireNom([(texte.match(/#[\p{L}\d_]+/gu) || []).map(x => x.slice(1)).filter(x => PLATS_CONNUS.some(p => p[0].includes(' ' + singulier(x) + ' ')))[0] || '']);
+  if (!nom) nom = nomDuMotCle((texte.match(/#[\p{L}\d_]+/gu) || []).map(x => x.slice(1)).filter(x => PLATS_CONNUS.some(p => p[0].includes(' ' + singulier(x) + ' ')))[0] || '');
   // Vidéo avec plusieurs recettes : on garde la première, sans le titre de la suivante.
   if (coupee && pas.length > 1 && !VERBES.test(pas[pas.length - 1]) && pas[pas.length - 1].split(' ').length <= 6) pas.pop();
   const vus = new Set();

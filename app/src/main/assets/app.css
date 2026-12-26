@@ -121,8 +121,8 @@ h2{font-size:23px}
 .couv:after{content:'';position:absolute;inset:0 auto 0 0;width:8cqw;background:#0000002b}
 .couv b{position:absolute;left:14cqw;right:5cqw;top:9cqw;font:400 16.8cqw/1 Titre,serif;white-space:nowrap}
 .couv small{position:absolute;left:14cqw;top:29cqw;font-size:9.5cqw;font-weight:700}
-.mini .couv b{font-size:13.4cqw;white-space:normal;overflow-wrap:break-word;line-height:1.12;right:4cqw;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;hyphens:auto}
-.mini .couv>svg{inset:auto 5cqw 6cqw auto;width:44cqw;height:44cqw}
+.mini .couv b{font-size:13.4cqw;white-space:normal;overflow-wrap:break-word;line-height:1.12;right:4cqw;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;hyphens:auto}
+.mini .couv>svg{inset:auto 6cqw 7cqw auto;width:59cqw;height:59cqw}
 .livre:active{transform:scale(.97)}
 #etagere{display:grid;grid-template-columns:1fr 1fr;gap:0 30px;padding:26px 32px calc(var(--bas) + 24px);max-width:520px;margin:auto}
 #etagere>div{position:relative;padding-bottom:30px}
@@ -143,15 +143,13 @@ h2{font-size:23px}
 /* la recette : des pages qu'on tourne */
 #fiche{display:flex;flex-direction:column;overflow:hidden}
 #fiche .barre{flex:none}
-#bouquin{flex:1;min-height:0;position:relative;margin:16px 16px 0;perspective:1700px;user-select:none;-webkit-user-select:none;background:var(--c);border-radius:6px 26px 26px 6px}
+#bouquin{flex:1;min-height:0;position:relative;margin:16px 16px 0;user-select:none;-webkit-user-select:none;background:var(--c);border-radius:6px 26px 26px 6px}
 /* Glisser de côté tourne la page ; le navigateur ne garde que le défilement vertical, aussi à l'intérieur des pages. */
 #bouquin,#bouquin *{touch-action:pan-y}
-.page{position:absolute;inset:7px 8px 8px 0;transform-origin:0 50%;transform-style:preserve-3d}
-.page.va{transition:transform .5s cubic-bezier(.3,.1,.25,1)}
-.face,.dos{position:absolute;inset:0;backface-visibility:hidden;border-radius:2px 20px 20px 2px;background:linear-gradient(90deg,#D8C48F 0,#F5E7BE 12px,var(--coquille) 34px)}
-.dos{transform:rotateY(180deg);background:#F3E3B8}
-.face{padding:26px 22px 20px 34px;overflow-y:auto;overscroll-behavior:contain}
-.ombre{position:absolute;inset:0;background:#3A1A2C;opacity:0;pointer-events:none;border-radius:inherit}
+.page{position:absolute;inset:7px 8px 8px 0}
+.face{position:absolute;inset:0;border-radius:2px 20px 20px 2px;background:linear-gradient(90deg,#D8C48F 0,#F5E7BE 12px,var(--coquille) 34px);padding:26px 22px 20px 34px;overflow-y:auto;overscroll-behavior:contain}
+#pli{position:absolute;left:0;top:7px;width:calc(100% - 8px);height:calc(100% - 15px);overflow:visible;pointer-events:none;z-index:99}
+#pli .bord{fill:none;stroke:#3A1A2C;stroke-opacity:.07;stroke-width:14;stroke-linejoin:round}#pli .fin{stroke-width:6;stroke-opacity:.12}
 .page h2{margin-bottom:14px;font-size:26px}
 .page ul,.page ol{list-style:none;margin:0;padding:0}
 .page li{overflow-wrap:anywhere}
@@ -165,7 +163,7 @@ h2{font-size:23px}
 .garde h1{font-size:clamp(28px,10.5vw,42px);overflow-wrap:break-word;hyphens:auto}
 .garde p{margin:12px 0 0;font-weight:700;color:var(--brun)}
 .garde .pastille{margin:auto;padding:20px 0}
-.garde .pastille svg{width:min(46vw,26vh);height:min(46vw,26vh);padding:14%}
+.garde .pastille svg{width:min(62vw,34vh);height:min(62vw,34vh);padding:0;border-radius:0}
 .tourne{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 16px calc(var(--bas) + 6px);font-weight:700}
 .tourne .rond{color:var(--prune)}.tourne .rond:disabled{opacity:.25}
 
@@ -174,10 +172,10 @@ dialog::backdrop{background:#3A1A2CB3}
 dialog p{margin:10px 0 0;overflow-wrap:anywhere}
 dialog .actions{margin-top:22px}
 .menu{display:grid;gap:10px;margin-top:18px}
-.menu button{display:flex;align-items:center;gap:16px;min-height:72px;padding:10px 14px;border-radius:20px;background:#F3E3B8;text-align:left}
+.menu button{display:flex;align-items:center;gap:16px;min-height:66px;padding:8px 14px;border-radius:20px;background:#F3E3B8;text-align:left}
 .menu button:active{background:var(--trait)}
 .menu svg{width:46px;height:46px;padding:10px;border-radius:50% 50% 50% 14px;background:var(--prune);color:var(--jaune);flex:none}
-.menu button:nth-child(2) svg{background:var(--bleu);color:var(--coquille)}.menu button:nth-child(3) svg{background:var(--jaune);color:var(--prune)}.menu button:nth-child(4) svg{background:var(--brun);color:var(--jaune)}
+.menu button:nth-child(2) svg{background:var(--bleu);color:var(--coquille)}.menu button:nth-child(3) svg{background:var(--ciel);color:var(--encre)}.menu button:nth-child(4) svg{background:var(--jaune);color:var(--prune)}.menu button:nth-child(5) svg{background:var(--brun);color:var(--jaune)}
 .menu b{display:block;font-weight:800;line-height:1.25;overflow-wrap:anywhere}.menu small{font-size:15px;color:#6B4C40;line-height:1.3;display:block}
 #lienDialog .ligne{margin:18px 0 0}#lienDialog input,#lienDialog textarea{background:#fff;border-color:var(--trait)}
 #lienTexte{width:100%;margin-top:18px;border:2px solid var(--trait);border-radius:18px;padding:14px 16px;resize:none;outline:0;display:block}

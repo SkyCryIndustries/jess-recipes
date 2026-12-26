@@ -39,6 +39,7 @@ const COUVERTURES = {
 };
 document.getElementById('defs').innerHTML = [
   ['retour', '<path d="M15 5l-7 7 7 7"/>'], ['fermer', '<path d="M6 6l12 12M18 6L6 18"/>'], ['loupe', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'],
+  ['film', '<path d="M4 5h16v14H4zM8 5v14M16 5v14M4 9.7h4M4 14.3h4M16 9.7h4M16 14.3h4"/>'],
   ['video', '<rect x="3" y="4.5" width="18" height="15" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'], ['photo', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>'], ['image', '<rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 17l5-4 3 2.5 4-4.5 5 5"/>'],
   ['suite', '<path d="M9 5l7 7-7 7"/>'], ['crayon', '<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5"/>'], ['poubelle', '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/>'],
   ['micro', '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'],
