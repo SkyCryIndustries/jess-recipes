@@ -89,10 +89,11 @@ h2{font-size:23px}
 .coche input{appearance:none;width:30px;height:30px;margin:0 7px;border:2.5px solid var(--brun);border-radius:10px;background:var(--coquille);flex:none;display:grid;place-items:center}
 .coche input:checked{background:var(--jaune);border-color:var(--jaune)}
 .coche input:checked:after{content:'';width:8px;height:15px;border:solid var(--prune);border-width:0 3.5px 3.5px 0;transform:rotate(42deg) translate(-1px,-2px)}
-#idees{display:flex;gap:8px;overflow-x:auto;margin:-14px -20px 16px;padding:0 20px;scrollbar-width:none}
+#idees{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 18px;padding:0 20px;scrollbar-width:none}
 #idees::-webkit-scrollbar{display:none}
 #idees button,.jetons button{flex:none;min-height:44px;padding:4px 16px;border-radius:22px;font-weight:700;border:2px solid var(--bleu);color:#23505F;overflow-wrap:anywhere;text-align:left}
 .sous{display:block;font-weight:800;margin:0 0 6px}.sous span{font-weight:500;font-size:15px;margin-left:4px}
+.ligne:has(#ing){margin-bottom:12px}
 .serre{margin-bottom:10px}
 #unites{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
 #unites button{min-height:44px;min-width:48px;padding:4px 14px;border-radius:22px;font-weight:700;background:#C3D6D9}

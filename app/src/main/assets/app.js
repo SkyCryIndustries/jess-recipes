@@ -296,20 +296,25 @@ const MICRO = {
   en: [['nom', 'Apple pie', 'apple pie'], ['ing', 'Flour', '200 grams of flour, three eggs and some sugar'], ['ins', 'Heat the oven to 180 °C']],
 };
 let edite = null, choix = {}, depart = '', langue = 'fr';
-let unite = '';
-function montrerUnites(u) {
-  unite = u;
+let unite = '', uniteAuto = true;                             // uniteAuto : proposée par l'app, pas choisie
+function montrerUnites(u, auto = true) {
+  unite = u; uniteAuto = auto;
   $('unites').innerHTML = listeUnites(langue).map(x => `<button type="button" data-u="${x}" aria-pressed="${x === u}">${x || UNITES[langue].piece}</button>`).join('');
 }
 $('unites').onpointerdown = e => e.preventDefault();          // garde le clavier ouvert
-$('unites').onclick = e => { const b = e.target.closest('button'); if (b) { montrerUnites(b.dataset.u); change(); } };
+$('unites').onclick = e => { const b = e.target.closest('button'); if (b) { montrerUnites(b.dataset.u, false); change(); } };
 /** Nom, quantité et unité réunis en une ligne : « 200 g de farine ». Une quantité déjà écrite dans le nom est gardée. */
 function saisie() {
   const t = $('ing').value.trim(), n = $('qte').value.trim();
   if (!t) return '';
   if (separer(t, langue).quantite) return lier(t);
   if (n) return composer(n, unite, t, langue);
-  return UNITES[langue].mots.some(m => m[0] === unite) ? composer('1', unite, t, langue) : t;
+  return !uniteAuto && UNITES[langue].mots.some(m => m[0] === unite) ? composer('1', unite, t, langue) : t;
+}
+/** Passe à la quantité, avec l'unité habituelle : grammes pour la farine, pièces pour les œufs. */
+function versQuantite() {
+  if (uniteAuto) montrerUnites(uniteHabituelle($('ing').value, langue));
+  $('qte').focus();
 }
 function parler(l) {
   langue = l;
@@ -391,7 +396,7 @@ $('nom').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('ing'
 function ajouterSaisie() {
   const t = saisie();
   if (!t) { if ($('qte').value.trim()) bulle('Écris d’abord le nom de l’ingrédient.'); }
-  else if (unite && !$('qte').value.trim() && !separer(t, langue).quantite) { bulle(`Écris la quantité en ${unite}, ou touche « ${UNITES[langue].piece} ».`); $('qte').focus(); return; }
+  else if (unite && !uniteAuto && !$('qte').value.trim() && !separer(t, langue).quantite) { bulle(`Écris la quantité en ${unite}, ou touche « ${UNITES[langue].piece} ».`); $('qte').focus(); return; }
   else { ajouterLigne(t); $('ing').value = $('qte').value = ''; montrerUnites(''); change(); }
   $('ing').focus();
   $('ing').scrollIntoView({ block: 'center' });
@@ -401,10 +406,10 @@ $('ing').onkeydown = e => {
   if (e.key !== 'Enter') return;
   e.preventDefault();
   const t = $('ing').value.trim();
-  if (t && !separer(t, langue).quantite) $('qte').focus(); else ajouterSaisie();
+  if (t && !separer(t, langue).quantite) versQuantite(); else ajouterSaisie();
 };
 // Clavier ouvert : les unités restent visibles sous la quantité.
-$('qte').onfocus = () => setTimeout(() => $('unites').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350);
+$('qte').onfocus = () => { if (uniteAuto && !$('qte').value) montrerUnites(uniteHabituelle($('ing').value, langue)); setTimeout(() => $('unites').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350); };
 $('qte').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ajouterSaisie(); } };
 $('ajoute').onclick = ajouterSaisie;
 $('ings').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
@@ -418,10 +423,25 @@ $('ings').onclick = e => {
 
 // ---------- ingrédients déjà notés
 /** Propositions sous la case : elles suivent ce qui est tapé. */
+let devine = { cle: null, l: [] };
+/** Ingrédients qui vont avec le nom de la recette ; recalculé seulement quand le nom change. */
+function pourCePlat() {
+  const cle = langue + '|' + $('nom').value;
+  if (devine.cle !== cle) devine = { cle, l: deviner($('nom').value, langue, recettes, edite?.id) };
+  return devine.l;
+}
 function idees() {
-  const l = proposer(connus, $('ing').value, langue, lignes()).slice(0, 12);
-  $('idees').hidden = !l.length;
+  const plat = pourCePlat(), tape = separer($('ing').value, langue).nom, mis = lignes();
+  // Case vide : les idées du plat, ou tes ingrédients si le plat n'est pas reconnu. En tapant : tout ce qui correspond.
+  let l = proposer(tape ? reserve(plat, connus, langue) : plat.map((nom, i) => ({ nom, l: langue, n: 999 - i })), $('ing').value, langue, mis);
+  const recette = !tape && l.length > 0;
+  if (!tape && !l.length) l = proposer(connus, '', langue, mis);
+  l = l.slice(0, 14);
+  $('ideesT').hidden = $('idees').hidden = !l.length;
+  $('ideesT').textContent = tape ? 'Propositions' : recette ? 'Idées pour cette recette' : 'Déjà utilisés';
+  const x = $('idees').textContent;
   $('idees').innerHTML = l.map(x => `<button type="button">${esc(x.nom)}</button>`).join('');
+  if ($('idees').textContent !== x) $('idees').scrollLeft = 0;
   $('ouvreGarde').hidden = !connus.some(x => x.l === langue);
 }
 $('idees').onpointerdown = e => e.preventDefault();           // garde le clavier ouvert
@@ -431,7 +451,7 @@ $('idees').onclick = e => {
   const { quantite } = separer($('ing').value, langue), i = $('ing');
   if (quantite) { i.value = joindre(quantite, b.textContent, langue); ajouterSaisie(); return; }
   i.value = b.textContent;
-  $('qte').focus();
+  versQuantite();
   change();
 };
 let pris = new Set(), tri = false;
