@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>Jess Recipes</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<main id="accueil" class="ecran">
+  <header class="tete">
+    <svg class="arcs" viewBox="0 0 200 200" aria-hidden="true"><circle cx="200" cy="0" r="170" fill="#7A4A2B"/><circle cx="200" cy="0" r="136" fill="#EDB63E"/><circle cx="200" cy="0" r="102" fill="#8FB6C0"/><circle cx="200" cy="0" r="68" fill="#2F6173"/></svg>
+    <button class="rond reglages" id="versReglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><use href="#i-reglages"/></svg></button>
+    <h1>Jess<br>Recipes</h1>
+    <label class="recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-loupe"/></svg><input id="cherche" type="search" placeholder="Un plat ou un ingrédient" aria-label="Rechercher" enterkeyhint="search" autocomplete="off"></label>
+  </header>
+  <div id="etagere"></div>
+  <div id="trouves" hidden></div>
+</main>
+
+<main id="livre" class="ecran" hidden>
+  <header class="tete barre"><button class="rond" data-retour aria-label="Fermer le livre"><svg viewBox="0 0 24 24"><use href="#i-retour"/></svg></button><h1 id="livreNom"></h1></header>
+  <div id="outils">
+    <div class="bascule" role="group" aria-label="Ranger les recettes"><button id="parCat" aria-pressed="true">Par catégorie</button><button id="parStyle" aria-pressed="false">Par style</button></div>
+    <div id="filtres" role="group" aria-label="Filtrer"></div>
+  </div>
+  <div id="liste"></div>
+</main>
+<button id="plus" aria-label="Nouvelle recette"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<main id="fiche" class="ecran" hidden>
+  <header class="tete barre">
+    <button class="rond" data-retour aria-label="Fermer la recette"><svg viewBox="0 0 24 24"><use href="#i-retour"/></svg></button>
+    <span class="vide-h"></span>
+    <button class="rond" id="modifier" aria-label="Modifier la recette"><svg viewBox="0 0 24 24"><use href="#i-crayon"/></svg></button>
+    <button class="rond" id="supprimer" aria-label="Supprimer la recette"><svg viewBox="0 0 24 24"><use href="#i-poubelle"/></svg></button>
+  </header>
+  <div id="bouquin"></div>
+  <nav class="tourne"><button class="rond" id="avant" aria-label="Page précédente"><svg viewBox="0 0 24 24"><use href="#i-retour"/></svg></button><span id="ouPage" aria-live="polite"></span><button class="rond" id="apres" aria-label="Page suivante"><svg viewBox="0 0 24 24"><use href="#i-suite"/></svg></button></nav>
+</main>
+
+<main id="saisie" class="ecran" hidden>
+  <header class="tete barre">
+    <button class="rond" data-retour aria-label="Fermer"><svg viewBox="0 0 24 24"><use href="#i-fermer"/></svg></button>
+    <h1 id="saisieTitre">Nouvelle recette</h1>
+  </header>
+  <form class="corps" id="form" autocomplete="off">
+    <div class="titre" id="langueT">Langue de la recette</div>
+    <div class="bascule" id="langues" role="group" aria-labelledby="langueT"><button type="button" data-l="fr">Français</button><button type="button" data-l="pt">Português</button><button type="button" data-l="en">English</button></div>
+    <label class="titre" for="nom">Nom de la recette</label>
+    <div class="ligne"><input id="nom" enterkeyhint="next" placeholder="Tarte aux pommes" autocapitalize="sentences"><button type="button" class="micro" data-micro="nom" aria-label="Dicter le nom"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
+    <label class="titre" for="ing">Ingrédients</label>
+    <ul id="ings"></ul>
+    <div class="ligne"><input id="ing" enterkeyhint="next" placeholder="200 g de farine"><button type="button" class="ajout" id="ajoute" aria-label="Ajouter l’ingrédient"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="micro" data-micro="ing" aria-label="Dicter les ingrédients"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
+    <button type="button" class="b" id="ouvreIns">Ajouter les instructions (facultatif)</button>
+    <div id="insBloc" hidden>
+      <label class="titre" for="ins">Instructions <span>facultatif, une étape par ligne</span></label>
+      <div class="ligne haute"><textarea id="ins" rows="5" placeholder="Préchauffer le four à 180 °C"></textarea><button type="button" class="micro" data-micro="ins" aria-label="Dicter les instructions"><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></button></div>
+    </div>
+    <div class="rang" id="rang">
+      <span class="pastille" id="rangIcone"></span>
+      <div><label for="cat">Catégorie</label><select id="cat"></select></div>
+      <div><label for="style">Style</label><select id="style"></select></div>
+      <p id="rangNote"></p>
+    </div>
+  </form>
+  <div class="pied"><button class="b plein" id="enregistre">Enregistrer la recette</button></div>
+</main>
+
+<main id="reglages" class="ecran" hidden>
+  <header class="tete barre">
+    <button class="rond" data-retour aria-label="Retour"><svg viewBox="0 0 24 24"><use href="#i-retour"/></svg></button>
+    <h1>Réglages</h1>
+  </header>
+  <div class="corps">
+    <h2>Mises à jour</h2>
+    <p id="majTexte" aria-live="polite"></p>
+    <button class="b plein" id="majBouton">Vérifier les mises à jour</button>
+    <div id="notifBloc"><h2>Notifications</h2><p>Elles sont coupées : les nouvelles versions ne seront annoncées que dans l’app.</p><button class="b" id="notifBouton">Activer les notifications</button></div>
+  </div>
+</main>
+
+<dialog id="majDialog"><h2 id="majTitre"></h2><p id="majDetail" aria-live="polite"></p><progress id="majBarre" max="1"></progress><div class="actions" id="majActions"><button class="b plein" id="majOui"></button><button class="b" id="majNon">Plus tard</button></div></dialog>
+<dialog id="micDialog"><div class="onde" id="onde" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 24 24"><use href="#i-micro"/></svg></div><h2 id="micTitre"></h2><p id="micAide"></p><p id="micTexte" aria-live="polite"></p><div class="actions"><button class="b plein" id="micFin">J’ai fini</button></div></dialog>
+<dialog id="question"><h2 id="qTitre"></h2><p id="qTexte"></p><div class="actions"><button class="b plein" id="qOui"></button><button class="b" id="qNon"></button></div></dialog>
+<div id="bulle" role="status" hidden><span></span><button hidden>Annuler</button></div>
+
+<script src="classement.js"></script>
+<script src="dictee.js"></script>
+<script src="icones.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
