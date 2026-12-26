@@ -33,9 +33,12 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int MIC = 1, NOTIF = 2;
+    private static final int MIC = 1, NOTIF = 2, CAMERA = 3, GALLERY = 4;
     private WebView web;
     private Dictation voice;
+    private Importer importer;
+    private String shared;                 // texte partagé depuis une autre app, tant que la page n'est pas prête
+    private Uri photo;
     private AtomicFile file;
     private boolean loaded, visible, dead, update;
     private int top, bottom;
@@ -51,6 +54,7 @@ public final class MainActivity extends Activity {
         });
         // Version d'essai locale seulement (voir -PserveurTest) : page inspectable depuis l'ordinateur.
         if (BuildConfig.API.startsWith("http:")) WebView.setWebContentsDebuggingEnabled(true);
+        importer = new Importer(this, (kind, data) -> { if (loaded) js("app.recu('" + kind + "'," + data + ")"); });
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.fond));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -64,6 +68,7 @@ public final class MainActivity extends Activity {
         frame.addView(web);
         setContentView(frame);
         edgeToEdge(frame);
+        if (b == null) share(getIntent());
         update = b == null && Updater.UPDATE.equals(getIntent().getAction());
         Updater.get(this).onChange = push;
         Updater.schedule(this);
@@ -104,11 +109,41 @@ public final class MainActivity extends Activity {
         Updater.get(this).shown(this);
         if (update) { update = false; Updater.get(this).updateNow(); }
         push();
+        pushShared();
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (Updater.UPDATE.equals(i.getAction())) update = true;
+        share(i);
+    }
+
+    /** « Partager » depuis TikTok ou Instagram. */
+    private void share(Intent i) {
+        if (!Intent.ACTION_SEND.equals(i.getAction())) return;
+        String t = i.getStringExtra(Intent.EXTRA_TEXT);
+        if (t != null && t.length() < 20000) shared = t;
+    }
+
+    private void pushShared() {
+        if (!loaded) return;
+        if (shared != null) { js("app.partage(" + JSONObject.quote(shared) + ")"); shared = null; }
+        if (photo != null) { js("app.lecture()"); importer.photo(photo); photo = null; }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void ask(Intent i, int code) {
+        try { startActivityForResult(i, code); }
+        catch (ActivityNotFoundException | SecurityException e) { js("app.recu('photo',{ok:false,lignes:[]})"); }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (result != RESULT_OK) return;
+        if (code == CAMERA && PhotoProvider.file(this).length() > 0) photo = PhotoProvider.uri(this);
+        if (code == GALLERY && data != null) photo = data.getData();
+        pushShared();
     }
 
     @Override protected void onPause() {
@@ -120,6 +155,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (Updater.get(this).onChange == push) Updater.get(this).onChange = null;
+        importer.cancel();
         web.destroy();
         super.onDestroy();
     }
@@ -161,7 +197,7 @@ public final class MainActivity extends Activity {
 
     /** Appelé depuis la page. */
     private final class Bridge {
-        @JavascriptInterface public void ready() { runOnUiThread(() -> { loaded = true; pushInsets(); push(); }); }
+        @JavascriptInterface public void ready() { runOnUiThread(() -> { loaded = true; pushInsets(); push(); pushShared(); }); }
 
         /** Recettes enregistrées ; "" s'il n'y en a pas encore. */
         @JavascriptInterface public String load() {
@@ -193,6 +229,39 @@ public final class MainActivity extends Activity {
                 language = lang;
                 if (has(Manifest.permission.RECORD_AUDIO)) voice.start(language);
                 else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC);
+            });
+        }
+
+        /** Description de la vidéo ; répond par app.recu('lien', …). */
+        @JavascriptInterface public void readLink(String url) { runOnUiThread(() -> importer.link(url)); }
+        @JavascriptInterface public void cancelRead() { runOnUiThread(importer::cancel); }
+
+        @JavascriptInterface public void takePhoto() {
+            runOnUiThread(() -> {
+                PhotoProvider.file(MainActivity.this).delete();
+                Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                        .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, PhotoProvider.uri(MainActivity.this))
+                        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(android.content.ClipData.newRawUri("", PhotoProvider.uri(MainActivity.this)));
+                ask(i, CAMERA);
+            });
+        }
+
+        @JavascriptInterface public void pickPhoto() {
+            runOnUiThread(() -> ask(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), GALLERY));
+        }
+
+        @JavascriptInterface public String clipboard() {
+            android.content.ClipData c = getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+            CharSequence t = c == null || c.getItemCount() == 0 ? null : c.getItemAt(0).coerceToText(MainActivity.this);
+            return t == null ? "" : t.toString();
+        }
+
+        /** Ouvre la vidéo d'origine, dans TikTok ou Instagram si l'app est installée. */
+        @JavascriptInterface public void openVideo(String url) {
+            runOnUiThread(() -> {
+                Uri u = Uri.parse(url);
+                if ("https".equals(u.getScheme()) && Importer.known(u.getHost())) open(new Intent(Intent.ACTION_VIEW, u));
             });
         }
 

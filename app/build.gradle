@@ -5,7 +5,7 @@ def signFile = rootProject.file('signature.properties')
 if (signFile.exists()) signFile.withInputStream { signProps.load(it) }
 
 // Numéro de version donné par GitHub (-PnumeroVersion=…). La version affichée est « 0.numéro ».
-def numero = (findProperty('numeroVersion') ?: '4') as int
+def numero = (findProperty('numeroVersion') ?: '5') as int
 
 android {
     buildFeatures { buildConfig true }
@@ -15,6 +15,7 @@ android {
         applicationId 'ch.skycry.jessrecipes'
         minSdk 26
         targetSdk 35
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         versionCode numero
         versionName "0.$numero"
         // -PserveurTest=http://… : seulement pour essayer une mise à jour en local.
@@ -34,6 +35,7 @@ android {
             }
         }
     }
+    packagingOptions { jniLibs { useLegacyPackaging true } }     // téléchargement plus léger
     buildTypes {
         release {
             minifyEnabled false
@@ -46,4 +48,5 @@ android {
     }
 }
 
-
+// Lecture du texte d'une photo, sur le téléphone (modèle inclus dans l'app).
+dependencies { implementation 'com.google.mlkit:text-recognition:16.0.1' }

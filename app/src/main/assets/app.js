@@ -6,9 +6,9 @@ TRADUCTIONS.fr = Object.fromEntries([...CATEGORIES, ...STYLES]);
 /** Nom d'une catégorie ou d'un style dans la langue du livre. */
 const dit = (cle, l) => (TRADUCTIONS[l] || TRADUCTIONS.fr)[cle];
 const LIVRES = {
-  fr: { titre: 'Recettes', nom: 'Français', ing: 'Ingrédients', ins: 'Instructions', fac: 'facultatif', rien: 'Aucun ingrédient noté.', compte: n => `${n} recette${n > 1 ? 's' : ''}` },
-  pt: { titre: 'Receitas', nom: 'Português', ing: 'Ingredientes', ins: 'Preparação', fac: 'opcional', rien: 'Nenhum ingrediente.', compte: n => `${n} receita${n === 1 ? '' : 's'}` },
-  en: { titre: 'Recipes', nom: 'English', ing: 'Ingredients', ins: 'Instructions', fac: 'optional', rien: 'No ingredients yet.', compte: n => `${n} recipe${n === 1 ? '' : 's'}` },
+  fr: { titre: 'Recettes', nom: 'Français', ing: 'Ingrédients', ins: 'Instructions', video: 'Voir la vidéo', fac: 'facultatif', rien: 'Aucun ingrédient noté.', compte: n => `${n} recette${n > 1 ? 's' : ''}` },
+  pt: { titre: 'Receitas', nom: 'Português', ing: 'Ingredientes', ins: 'Preparação', video: 'Ver o vídeo', fac: 'opcional', rien: 'Nenhum ingrediente.', compte: n => `${n} receita${n === 1 ? '' : 's'}` },
+  en: { titre: 'Recipes', nom: 'English', ing: 'Ingredients', ins: 'Instructions', video: 'Watch the video', fac: 'optional', rien: 'No ingredients yet.', compte: n => `${n} recipe${n === 1 ? '' : 's'}` },
 };
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 
@@ -40,6 +40,7 @@ function reculer() { pile.pop(); if (ici() === 'accueil') dessinerAccueil(); if 
 function retour() {
   if (occupe) return true;
   if ($('micDialog').open) { finMicro(); return true; }
+  if ($('attenteDialog').open) { Natif.cancelRead(); $('attenteDialog').close(); return true; }
   const d = document.querySelector('dialog[open]');
   if (d) { if (d.id !== 'majDialog') d.close(); else if (!maj?.running) plusTard(); return true; }
   if (ici() === 'accueil') { if ($('cherche').value) { $('cherche').value = ''; dessinerAccueil(); return true; } return false; }
@@ -169,7 +170,7 @@ function dessiner() {
 for (const [b, a] of [['parCat', 'cat'], ['parStyle', 'style']]) $(b).onclick = () => { axe = a; filtre = null; mem.set('axe', a); dessiner(); };
 $('filtres').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('filtres').scrollLeft; filtre = b.dataset.k || null; dessiner(); $('filtres').scrollLeft = x; };
 $('liste').onclick = e => { const b = e.target.closest('[data-id]'); if (!b || occupe) return; courante = recettes.find(r => r.id === b.dataset.id); entrer(b, 'fiche', () => remplir()); };
-$('plus').onclick = () => { if (!occupe) saisir(null); };
+$('plus').onclick = () => { if (!occupe) menu(); };
 $('versReglages').onclick = () => { if (!occupe) aller('reglages'); };
 
 // ---------- une recette : pages à tourner
@@ -185,7 +186,8 @@ function remplir(garderPage) {
     B.append(p); pages.push(p);
     return p.firstChild;
   };
-  nouvelle('garde').innerHTML = `<h1>${esc(r.nom)}</h1><p>${esc(dit(r.cat, r.langue))}${r.style === 'aucun' ? '' : ', ' + esc({ fr: x => 'style ' + x.toLowerCase(), pt: x => 'estilo ' + x.toLowerCase(), en: x => x + ' style' }[r.langue](dit(r.style, r.langue)))}</p><div class="pastille">${pastille(r.cat)}</div>`;
+  const video = r.source ? `<button class="b" data-video><svg viewBox="0 0 24 24"><use href="#i-video"/></svg>${L.video}</button>` : '';
+  nouvelle('garde').innerHTML = `<h1>${esc(r.nom)}</h1><p>${esc(dit(r.cat, r.langue))}${r.style === 'aucun' ? '' : ', ' + esc({ fr: x => 'style ' + x.toLowerCase(), pt: x => 'estilo ' + x.toLowerCase(), en: x => x + ' style' }[r.langue](dit(r.style, r.langue)))}</p>${video}<div class="pastille">${pastille(r.cat)}</div>`;
   // Remplit une page, puis passe à la suivante quand le texte déborde.
   const couler = (titre, balise, lignes) => {
     let face, liste;
@@ -274,6 +276,7 @@ $('apres').onclick = () => feuilleter(1);
   B.addEventListener('pointercancel', lacher);
   let glisse = 0;
   B.addEventListener('click', e => { if (Date.now() - glisse < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
+  B.addEventListener('click', e => { if (e.target.closest('[data-video]')) Natif.openVideo(courante.source); });
   B.addEventListener('change', e => { const i = +e.target.dataset.i; e.target.checked ? coches.add(i) : coches.delete(i); });
 }
 addEventListener('resize', () => { if (ici() === 'fiche' && !occupe) remplir(true); });
@@ -295,7 +298,7 @@ const MICRO = {
   pt: [['nom', 'Arroz de pato', 'arroz de pato'], ['ing', 'Farinha', '200 gramas de farinha, três ovos e açúcar'], ['ins', 'Aquecer o forno a 180 °C']],
   en: [['nom', 'Apple pie', 'apple pie'], ['ing', 'Flour', '200 grams of flour, three eggs and some sugar'], ['ins', 'Heat the oven to 180 °C']],
 };
-let edite = null, choix = {}, depart = '', langue = 'fr';
+let edite = null, source = '', choix = {}, depart = '', langue = 'fr';
 let unite = '', uniteAuto = true;                             // uniteAuto : proposée par l'app, pas choisie
 function montrerUnites(u, auto = true) {
   unite = u; uniteAuto = auto;
@@ -329,7 +332,7 @@ const lignes = () => rangees().map(x => x.t);
 function etat() {
   const l = rangees(), reste = saisie();
   if (reste) l.push(lireFacultatif(reste));
-  return { langue, nom: $('nom').value.trim(), ingredients: l.map(x => x.t), facultatifs: l.flatMap((x, i) => x.f ? [i] : []), instructions: $('ins').value.trim(), choix };
+  return { langue, nom: $('nom').value.trim(), ingredients: l.map(x => x.t), facultatifs: l.flatMap((x, i) => x.f ? [i] : []), instructions: $('ins').value.trim(), choix, source };
 }
 /** « persil facultatif », écrit ou dicté, coche le bouton. */
 const lireFacultatif = t => { const u = t.replace(FACULTATIF, '').trim(); return u && u !== t ? { t: u, f: true } : { t, f: false }; };
@@ -337,13 +340,15 @@ function ajouterLigne(texte, fac) {
   const { t, f } = lireFacultatif(texte), li = document.createElement('li');
   li.innerHTML = `<input aria-label="Ingrédient" enterkeyhint="done"><button type="button" class="fac" aria-pressed="${!!(fac || f)}">Facultatif</button><button type="button" class="retire" aria-label="Retirer"><svg viewBox="0 0 24 24"><use href="#i-fermer"/></svg></button>`;
   li.firstChild.value = t;
+  li.classList.toggle('long', t.length > 17);
   $('ings').append(li);
 }
-function saisir(r) {
+function saisir(r, lu) {
   edite = r;
-  const d = r || mem.get('brouillon') || { langue: pile.includes('livre') ? livre : mem.get('langue') || 'fr', nom: '', ingredients: [], instructions: '', choix: {} };
+  const d = r || lu || mem.get('brouillon') || { langue: pile.includes('livre') ? livre : mem.get('langue') || 'fr', nom: '', ingredients: [], instructions: '', choix: {} };
   parler(d.langue || 'fr');
   choix = r ? { ...(r.choix || {}) } : d.choix || {};
+  source = d.source || '';
   $('saisieTitre').textContent = r ? 'Modifier la recette' : 'Nouvelle recette';
   $('nom').value = d.nom; $('ing').value = $('qte').value = ''; $('ings').innerHTML = ''; $('ins').value = d.instructions || '';
   d.ingredients.forEach((t, i) => ajouterLigne(t, (d.facultatifs || []).includes(i)));
@@ -352,7 +357,7 @@ function saisir(r) {
   depart = JSON.stringify(etat());
   aller('saisie');
   $('form').scrollTop = 0; hauteur();
-  if (!r) $('nom').focus();
+  if (!r && !lu) $('nom').focus();
 }
 /** Catégorie et style : automatiques si la coche est mise, sinon ceux choisis à la main. */
 function ranger() {
@@ -413,6 +418,8 @@ $('qte').onfocus = () => { if (uniteAuto && !$('qte').value) montrerUnites(unite
 $('qte').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ajouterSaisie(); } };
 $('ajoute').onclick = ajouterSaisie;
 $('ings').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+// Un ingrédient long prend toute la largeur, ses boutons passent dessous.
+$('ings').addEventListener('input', e => e.target.closest('li').classList.toggle('long', e.target.value.length > 17));
 $('ings').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -556,6 +563,108 @@ function voix(genre, t) {
   }
 }
 
+// ---------- ajouter une recette : écrire, lien ou photo
+function menu() {
+  const b = mem.get('brouillon');
+  $('mMainT').textContent = b ? 'Reprendre le brouillon' : 'Écrire ou dicter';
+  $('mMainS').textContent = b ? b.nom || 'Recette sans nom' : 'Ingrédient par ingrédient';
+  $('menuDialog').showModal();
+}
+/** Une recette lue remplace le brouillon : on demande d'abord s'il y en a un. */
+function siLibre(action) {
+  if ($('menuDialog').open) $('menuDialog').close();
+  const b = mem.get('brouillon');
+  if (!b) action();
+  else demander('Remplacer le brouillon ?', `« ${b.nom || 'Recette sans nom'} » n’est pas encore enregistrée. Elle sera effacée.`, 'Garder le brouillon', 'Remplacer', () => saisir(null)), $('qNon').onclick = () => { $('question').close(); mem.set('brouillon', null); action(); };
+}
+$('mMain').onclick = () => { $('menuDialog').close(); saisir(null); };
+$('mLien').onclick = () => siLibre(() => ouvrirLien(''));
+$('mPhoto').onclick = () => siLibre(() => Natif.takePhoto());
+$('mImage').onclick = () => siLibre(() => Natif.pickPhoto());
+
+const LIEN_VIDEO = /https:\/\/(?:[\w-]+\.)*(?:tiktok|instagram)\.com\/[^\s"'<>]+/i;
+let lienEnCours = '';
+function ouvrirLien(url) {
+  lienEnCours = '';
+  $('lienTitre').textContent = 'Lien de la vidéo';
+  $('lienAide').textContent = 'Dans TikTok ou Instagram, touche Partager, puis Copier le lien.';
+  $('lien').value = url; $('lienTexte').value = ''; $('lienTexte').hidden = $('lienSans').hidden = true; $('lienSaisie').hidden = false;
+  $('lienDialog').showModal();
+}
+$('lienColle').onclick = () => { const t = Natif.clipboard() || '', m = t.match(LIEN_VIDEO); if (m) { $('lien').value = m[0]; lireLien(); } else bulleDans('Aucun lien TikTok ou Instagram n’a été copié.'); };
+const bulleDans = t => { $('lienAide').textContent = t; };
+function attendre(t) { $('attenteTitre').textContent = t; $('attenteFleur').innerHTML = fleur('#5A2142'); if (!$('attenteDialog').open) $('attenteDialog').showModal(); }
+$('attenteNon').onclick = () => { Natif.cancelRead(); $('attenteDialog').close(); };
+function lireLien() {
+  const m = $('lien').value.trim().replace(/^(?!https?:)(?=\S+\.\w)/i, 'https://').replace(/^http:/i, 'https:').match(LIEN_VIDEO);
+  if (!m) { bulleDans('Ce n’est pas un lien TikTok ou Instagram.'); $('lien').focus(); return; }
+  if ($('lienDialog').open) $('lienDialog').close();
+  attendre('Lecture de la vidéo…');
+  Natif.readLink(m[0]);
+}
+$('lien').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); lireLien(); } };
+$('lienOui').onclick = () => {
+  if ($('lienTexte').hidden) { lireLien(); return; }
+  const t = $('lienTexte').value.trim();
+  if (!t) { $('lienTexte').focus(); return; }
+  $('lienDialog').close();
+  remplirDepuis(lireRecette(t, langueParDefaut()), lienEnCours);
+};
+$('lienSans').onclick = () => { $('lienDialog').close(); remplirDepuis({ langue: langueParDefaut(), nom: '', ingredients: [], instructions: '' }, lienEnCours); };
+const langueParDefaut = () => pile.includes('livre') ? livre : mem.get('langue') || 'fr';
+/** Ouvre la saisie déjà remplie, pour vérifier avant d'enregistrer. */
+function remplirDepuis(r, url) {
+  saisir(null, { ...r, choix: {}, source: url || '' });
+  change();
+  const n = r.ingredients.length, e = r.instructions ? r.instructions.split('\n').length : 0;
+  bulle(n || e ? `Trouvé : ${n} ingrédient${n > 1 ? 's' : ''}${e ? ` et ${e} étape${e > 1 ? 's' : ''}` : ''}. Vérifie avant d’enregistrer.` : 'Le lien est gardé. Écris la recette ici.');
+}
+/** Réponses du téléphone : description de la vidéo ou texte de la photo. */
+function recu(quoi, d) {
+  if ($('attenteDialog').open) $('attenteDialog').close();
+  if (quoi === 'lien') {
+    const r = lireRecette(d.texte, langueParDefaut());
+    if (r.ingredients.length || r.instructions) { remplirDepuis(r, d.url); return; }
+    lienEnCours = d.url;
+    ouvrirLien(d.url); lienEnCours = d.url;
+    $('lienTitre').textContent = d.texte ? 'Pas de recette dans la description' : 'Description introuvable';
+    $('lienAide').textContent = d.texte ? 'La recette est peut-être dite dans la vidéo ou écrite en commentaire. Colle le texte ici, ou garde juste le lien.' : 'La vidéo est peut-être privée, ou internet est coupé. Colle sa description ici, ou garde juste le lien.';
+    $('lienSaisie').hidden = true; $('lienTexte').hidden = $('lienSans').hidden = false;
+    $('lienTexte').value = d.texte || '';
+    return;
+  }
+  const l = trierLignes(d.lignes || []);
+  if (!l.length) { bulle(d.ok === false ? 'La photo n’a pas pu être lue. Réessaie.' : 'Aucun texte trouvé. Reprends la photo de plus près, bien éclairée.'); return; }
+  const r = lireRecette(l.map(x => x.t).join('\n'), langueParDefaut(), l);
+  // Rien de reconnu : le texte est gardé tel quel plutôt que perdu.
+  if (!r.ingredients.length && !r.instructions) r.instructions = l.map(x => x.t).join('\n');
+  remplirDepuis(r, '');
+}
+/** Remet les lignes d'une photo dans l'ordre : de haut en bas, et rapproche ce qui est sur la même ligne (« Farine … 200 g »). */
+function trierLignes(l) {
+  const rangs = [];
+  for (const x of l.filter(x => x.t.trim()).sort((a, b) => a.y - b.y)) {
+    const r = rangs.find(r => Math.abs(r.y + r.h / 2 - x.y - x.h / 2) < Math.min(r.h, x.h) * .5);
+    if (r && r.bouts.every(b => x.x >= b.x + b.l - x.h || x.x + x.l <= b.x + x.h)) r.bouts.push(x); else rangs.push({ y: x.y, h: x.h, bouts: [x] });
+  }
+  // Deux colonnes : plusieurs rangs ont deux longs morceaux côte à côte. On lit alors la gauche, puis la droite.
+  const doubles = rangs.filter(r => r.bouts.length > 1 && r.bouts.every(b => b.t.split(' ').length > 2));
+  if (doubles.length >= 3) {
+    const milieu = doubles.map(r => Math.max(...r.bouts.map(b => b.x))).sort((a, b) => a - b)[0] - 1;
+    const large = x => x.x < milieu && x.x + x.l > milieu * 1.15, haut = doubles[0].y, tri = l.filter(x => x.t.trim()).sort((a, b) => a.y - b.y);
+    return [...tri.filter(x => large(x) && x.y < haut), ...tri.filter(x => x.x < milieu && !(large(x) && x.y < haut)), ...tri.filter(x => x.x >= milieu)].map(x => ({ t: x.t, h: x.h }));
+  }
+  return rangs.map(r => ({ t: r.bouts.sort((a, b) => a.x - b.x).map(b => b.t).join(' '), h: Math.max(...r.bouts.map(b => b.h)) }));
+}
+/** « Partager » vers Jess Recipes depuis une autre app. */
+function partage(t) {
+  if (cible) finMicro();
+  for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'majDialog') d.close();
+  if (ici() === 'saisie' && edite) { bulle('Termine d’abord la recette ouverte, puis partage à nouveau.'); return; }
+  if (ici() === 'saisie') reculer();
+  siLibre(() => { const m = t.match(LIEN_VIDEO); if (m) { ouvrirLien(m[0]); lireLien(); } else remplirDepuis(lireRecette(t, langueParDefaut()), ''); });
+}
+
 // ---------- mises à jour
 let maj = null;
 function plusTard() { Natif.updateLater(); if ($('majDialog').open) $('majDialog').close(); }
@@ -573,7 +682,7 @@ function dessinerMaj() {
   $('majActions').hidden = u.running;
   $('majOui').textContent = u.error ? 'Réessayer' : u.needPermission ? 'Ouvrir l’autorisation' : 'Mettre à jour';
   $('majOui').onclick = () => u.needPermission && !u.error ? Natif.allowInstall() : Natif.installUpdate();
-  if (!d.open && !cible) d.showModal();
+  if (!d.open && !cible && (u.running || !document.querySelector('dialog[open]'))) d.showModal();
 }
 $('majNon').onclick = plusTard;
 $('majBouton').onclick = () => maj?.result === 'available' ? Natif.installUpdate() : Natif.checkUpdate();
@@ -583,6 +692,8 @@ const app = {
   insets(h, b) { document.documentElement.style.setProperty('--haut', h + 'px'); document.documentElement.style.setProperty('--bas', b + 'px'); },
   update(u) { maj = u; dessinerMaj(); },
   voice: voix,
+  recu, partage,
+  lecture() { attendre('Lecture de la photo…'); },
   back: retour,
 };
 dessinerAccueil();

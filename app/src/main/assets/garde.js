@@ -43,7 +43,8 @@ const CONTENANTS = {
 const LIEN = { fr: "(?:de la |de l['’]|du |des |de |d['’])", pt: '(?:de |do |da |dos |das )', en: '(?:of )' };
 const DETER = { fr: '(?:une?|quelques|deux|trois|quatre|cinq|six|demie?|le|la|les|du|des|de la)', pt: '(?:uma?|alguns|algumas|dois|duas|três|quatro|meia|meio|os?|as?)', en: '(?:an?|one|some|a few|few|two|three|four|half|the)' };
 const NOMBRE = "(?:\\d+(?:[.,/]\\d+)?|[½¼¾])(?:\\s*(?:-|à|a|ou|to|or)\\s*\\d+(?:[.,]\\d+)?)?(?:\\s*[½¼¾])?";
-const MESURES = '(?:kg|g|mg|ml|cl|dl|l)\\b\\.?';
+const FIN_MOT = '(?![a-zà-öø-ÿœ])';                         // \b ne connaît pas les accents : « gâteau » n'est pas « g » + « âteau »
+const MESURES = `(?:kg|g|mg|ml|cl|dl|l)${FIN_MOT}\\.?`;
 const decoupes = {};
 /** Sépare « 150 g de » et « farine ». */
 function separer(texte, l) {

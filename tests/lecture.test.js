@@ -1,0 +1,17 @@
+const fs = require('fs'), A = __dirname + '/../app/src/main/assets/';
+const { lireRecette } = new Function('module', ['classement.js', 'garde.js', 'idees.js', 'dictee.js', 'lecture.js'].map(f => fs.readFileSync(A + f, 'utf8').replace("'use strict';", '').replace(/^if \(typeof module.*$/gm, '')).join('\n') + '\nreturn { lireRecette };')();
+let n = 0, rate = 0;
+const essai = (quoi, r, nom, ing, pas, langue) => { n++; const e = r.instructions ? r.instructions.split('\n').length : 0; if (r.nom !== nom || JSON.stringify(r.ingredients) !== JSON.stringify(ing) || e !== pas || (langue && r.langue !== langue)) { rate++; console.log('✗', quoi, r, e); } };
+const photo = l => { const h = l.map(x => x[0] === '^' ? { t: x.slice(1), h: 50 } : { t: x, h: 24 }); return lireRecette(h.map(x => x.t).join('\n'), 'fr', h); };
+essai('vidéo en une ligne', lireRecette('🥞 RECETTE GAUFRES 🧇 Ingrédients : - 3 oeufs  - 2 càs de sucre  - 250gr farine  -40 cl de lait  - une pincée de sel  Repos : 30min  Bon appétit 😋 #gaufres #fyp'), 'Gaufres', ['3 œufs', '2 c. à soupe de sucre', '250 g de farine', '40 cl de lait', 'une pincée de sel'], 0, 'fr');
+essai('à la suite', lireRecette('150g de beurre, 3 œufs, 1/2 litre de lait et 20g de sucre #cookies'), 'Cookies', ['150 g de beurre', '3 œufs', '1/2 litre de lait', '20 g de sucre'], 0);
+essai('nom avant quantité', lireRecette('Une recette simple et rapide de clafoutis aux cerises 🍒 Ingrédients :  • Farine 100 g • Œufs 3 • Lait 0,25 l • Sel 1 pincée Préparation :  1. Mélanger le tout. 2. Verser sur les cerises et cuire 40 minutes. 3. Servir tiède.'), 'Clafoutis aux cerises', ['100 g de farine', '3 œufs', '0,25 l de lait', '1 pincée de sel'], 3);
+essai('deux recettes', lireRecette('My favourite bakes!\n1️⃣ Banana bread Ingredients: • 3 bananas • 1 cup sugar • 2 cups flour Method: Mash the bananas. Add sugar and flour. Bake for 1 hour. 2️⃣ Scones Ingredients: • 2 cups flour'), 'Banana bread', ['3 bananas', '1 cup sugar', '2 cups flour'], 3, 'en');
+essai('facultatif', lireRecette('Houmous maison\n250 g de pois chiches\n1 citron\nFacultatif : persil'), 'Houmous maison', ['250 g de pois chiches', '1 citron', 'persil (facultatif)'], 0);
+essai('feuille française', photo(['Les recettes de Mamie', '^Gratin dauphinois', 'Pour 6 personnes', 'Ingrédients', '1,5 kg de pommes de terre', '5 dl de crème', '2 gousses d’ail', 'sel, poivre et muscade', '200 g de fromage', 'râpé', 'Préparation', 'Préchauffer le four à 180 °C.', 'Éplucher les pommes de terre et les couper', 'en rondelles.', 'Cuire 1 heure.']), 'Gratin dauphinois', ['1,5 kg de pommes de terre', '5 dl de crème', "2 gousses d'ail", 'sel', 'poivre', 'muscade', '200 g de fromage râpé'], 3);
+essai('feuille portugaise sans titres', photo(['^BOLO DE LARANJA', '4 ovos', '250g de açúcar', '200 g farinha', 'sumo de 2 laranjas', '1 colher de chá de fermento', 'Bater os ovos com o açúcar.', 'Adicionar a farinha e o fermento e', 'misturar bem.', 'Levar ao forno 40 minutos a 180°.']), 'Bolo de laranja', ['4 ovos', '250 g de açúcar', '200 g de farinha', 'sumo de 2 laranjas', '1 c. de chá de fermento'], 3, 'pt');
+essai('photo mal lue', photo(['^Gâteau aux noix', 'Ingrédients', '200 g de farine', '3 ceufs', 'Préparation', 'Mélanger la farine, le sucre et les œufs.']), 'Gâteau aux noix', ['200 g de farine', '3 œufs'], 1);
+essai('pas une recette', lireRecette('Regarde ma journée 😍 #fyp'), 'Regarde ma journée', [], 0);
+essai('vide', lireRecette(''), '', [], 0);
+console.log(`${n - rate}/${n} lectures réussies`);
+process.exit(rate ? 1 : 0);
