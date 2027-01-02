@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
     private String shared;                 // texte partagé depuis une autre app, tant que la page n'est pas prête
     private Uri photo, video;
     private final Writer writer = new Writer();
+    private Brain brain;
     private AtomicFile file;
     private boolean loaded, visible, dead, update;
     private int top, bottom;
@@ -55,6 +56,7 @@ public final class MainActivity extends Activity {
         });
         // Version d'essai locale seulement (voir -PserveurTest) : page inspectable depuis l'ordinateur.
         if (BuildConfig.API.startsWith("http:")) WebView.setWebContentsDebuggingEnabled(true);
+        brain = new Brain(this);
         importer = new Importer(this, (kind, data) -> { if (loaded) js("app.recu('" + kind + "'," + data + ")"); });
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.fond));
@@ -161,6 +163,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (Updater.get(this).onChange == push) Updater.get(this).onChange = null;
         importer.cancel();
+        brain.quit();
         web.destroy();
         super.onDestroy();
     }
@@ -196,6 +199,10 @@ public final class MainActivity extends Activity {
     private void pushInsets() {
         float d = getResources().getDisplayMetrics().density;
         if (loaded) js(String.format(Locale.ROOT, "app.insets(%.1f,%.1f)", top / d, bottom / d));
+    }
+
+    private void written(int id, String t) {
+        if (loaded) js("app.recu('ia',{id:" + id + ",texte:" + (t == null ? "null" : JSONObject.quote(t)) + "})");
     }
 
     private void js(String code) { web.evaluateJavascript(code, null); }
@@ -239,17 +246,23 @@ public final class MainActivity extends Activity {
 
         /** Description de la vidéo ; répond par app.recu('lien', …). */
         @JavascriptInterface public void readLink(String url) { runOnUiThread(() -> importer.link(url)); }
-        @JavascriptInterface public void cancelRead() { runOnUiThread(() -> { importer.cancel(); Speech.stop(); }); }
+        @JavascriptInterface public void cancelRead() { runOnUiThread(() -> { importer.cancel(); Speech.stop(); brain.quit(); }); }
 
         /** Télécharger le modèle de reconnaissance vocale, ou continuer sans les paroles. */
         @JavascriptInterface public void speechModel(boolean yes) { runOnUiThread(() -> importer.model(yes)); }
 
         /** Rédaction par l'IA du téléphone ; répond par app.recu('ia', …). */
         @JavascriptInterface public void write(int id, String prompt) {
-            runOnUiThread(() -> writer.write(prompt, t -> {
-                if (loaded) js("app.recu('ia',{id:" + id + ",texte:" + (t == null ? "null" : JSONObject.quote(t)) + "})");
-            }));
+            runOnUiThread(() -> {
+                // L'IA installée depuis l'app d'abord, sinon celle d'Android s'il y en a une.
+                if (brain.ready()) brain.write(prompt, t -> { if (t == null) writer.write(prompt, x -> written(id, x)); else written(id, t); });
+                else writer.write(prompt, t -> written(id, t));
+            });
         }
+
+        @JavascriptInterface public String brain() { return brain.describe(); }
+        @JavascriptInterface public void brainDownload() { brain.download(); }
+        @JavascriptInterface public void brainRemove() { runOnUiThread(brain::remove); }
 
         @JavascriptInterface public void pickVideo() {
             runOnUiThread(() -> ask(new Intent(Intent.ACTION_GET_CONTENT).setType("video/*").addCategory(Intent.CATEGORY_OPENABLE), VIDEO));

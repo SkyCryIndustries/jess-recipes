@@ -171,7 +171,7 @@ for (const [b, a] of [['parCat', 'cat'], ['parStyle', 'style']]) $(b).onclick = 
 $('filtres').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('filtres').scrollLeft; filtre = b.dataset.k || null; dessiner(); $('filtres').scrollLeft = x; };
 $('liste').onclick = e => { const b = e.target.closest('[data-id]'); if (!b || occupe) return; courante = recettes.find(r => r.id === b.dataset.id); entrer(b, 'fiche', () => remplir()); };
 $('plus').onclick = () => { if (!occupe) menu(); };
-$('versReglages').onclick = () => { if (!occupe) aller('reglages'); };
+$('versReglages').onclick = () => { if (!occupe) { aller('reglages'); suivreIA(); } };
 
 // ---------- une recette : pages à tourner
 let courante = null, pages = [], page = 0, coches = new Set(), cochesDe = null;
@@ -663,10 +663,13 @@ const langueParDefaut = () => pile.includes('livre') ? livre : mem.get('langue')
 let ia = null, numeroIA = 0;
 function rediger(description, paroles, url, note) {
   const secours = assembler(description, paroles, langueParDefaut());
-  if (!secours.ingredients.length && !secours.instructions) return false;
+  const long = aPreparation(description, paroles, secours);
+  if (!secours.ingredients.length && !secours.instructions && !(paroles && long)) return false;
+  // Rien à comprendre de plus qu'une liste d'ingrédients : la réponse est immédiate.
+  if (!long) { remplirDepuis(secours, url, note); return true; }
   ia = { id: ++numeroIA, secours, url, note, source: `${description}\n${paroles}` };
-  attendre('J’écris la recette au propre…');
-  Natif.write(ia.id, consigneIA(description, paroles, secours.langue));
+  attendre(IA.lire().etat === 'prete' ? 'L’IA lit la recette…' : 'J’écris la recette au propre…');
+  Natif.write(ia.id, consigneIA(description, paroles, secours.langue, listeEcrite(secours) ? secours.ingredients : []));
   return true;
 }
 /** Ouvre la saisie déjà remplie, pour vérifier avant d'enregistrer. */
@@ -676,6 +679,15 @@ function remplirDepuis(r, url, note = '') {
   const n = r.ingredients.length, e = r.instructions ? r.instructions.split('\n').length : 0;
   bulle(note + (n || e ? `Trouvé : ${n} ingrédient${n > 1 ? 's' : ''}${e ? ` et ${e} étape${e > 1 ? 's' : ''}` : ''}. Vérifie avant d’enregistrer.` : 'Écris la recette ici.'));
 }
+/** La vidéo ne contient pas de recette : on le dit, et on laisse la main. */
+function pasDeRecette(url) {
+  if (!url) { bulle('Je n’ai pas trouvé de recette dans cette vidéo.'); return; }
+  ouvrirLien(url); lienEnCours = url;
+  $('lienTitre').textContent = 'Pas de recette trouvée';
+  $('lienAide').textContent = 'Personne n’explique de recette dans cette vidéo. Tu peux coller le texte ici, ou garder juste le lien.';
+  $('lienSaisie').hidden = true; $('lienTexte').hidden = $('lienSans').hidden = false;
+  $('lienTexte').value = '';
+}
 /** Réponses du téléphone : description de la vidéo ou texte de la photo. */
 function recu(quoi, d) {
   if (quoi === 'etat') { if ($('attenteDialog').open) attendre(d.t, d.p); return; }
@@ -684,7 +696,10 @@ function recu(quoi, d) {
     const { secours, url, note, source } = ia;
     ia = null;
     $('attenteDialog').close();
-    remplirDepuis((d.texte && verifierIA(d.texte, secours, source, secours.langue)) || secours, url, note);
+    const v = d.texte && verifierIA(d.texte, secours, source, secours.langue);
+    if (v?.aucune || (!v && !secours.ingredients.length && !secours.instructions)) { pasDeRecette(url); return; }
+    remplirDepuis(v || secours, url, note);
+    if (proposerIA()) installerIA();
     return;
   }
   if (quoi === 'modele') {
@@ -742,6 +757,26 @@ function partage(t) {
   if (ici() === 'saisie') reculer();
   siLibre(() => { const m = t.match(LIEN_VIDEO); if (m) { ouvrirLien(m[0]); lireLien(); } else remplirDepuis(lireRecette(t, langueParDefaut()), ''); });
 }
+
+// ---------- l'IA qui comprend les recettes
+const IA = { taille: '2,6 Go', lire() { return JSON.parse(Natif.brain()); } };
+function installerIA() {
+  demander('Installer l’IA des recettes ?', `Elle comprend le sens de ce qui est dit et fait beaucoup moins d’erreurs. Elle pèse ${IA.taille}, se télécharge une seule fois en wifi, et travaille ensuite sur ton téléphone, sans internet.`, 'Installer', 'Plus tard', () => { Natif.brainDownload(); bulle('Le téléchargement commence. Tu peux continuer à utiliser l’app.'); if (ici() === 'reglages') suivreIA(); });
+}
+/** Montre l'état de l'IA tant qu'on regarde les réglages. */
+function suivreIA() {
+  if (ici() !== 'reglages') return;
+  const d = IA.lire(), e = d.etat, cours = ['attente', 'telecharge', 'verifie'].includes(e);
+  $('iaTexte').textContent = { prete: 'Installée. Elle lit les vidéos et rédige les recettes, sur ton téléphone.', impossible: 'Ce téléphone n’a pas assez de mémoire pour elle. L’app range les recettes avec sa méthode habituelle.', attente: 'En attente du wifi…', telecharge: `Téléchargement : ${d.p} %`, verifie: 'Vérification du fichier…' }[e] || `${d.erreur ? d.erreur + ' ' : ''}Elle comprend le sens des vidéos et évite les erreurs. ${IA.taille}, une seule fois, en wifi.`;
+  $('iaBarre').hidden = e !== 'telecharge'; $('iaBarre').value = d.p || 0;
+  $('iaBouton').hidden = e === 'impossible' || e === 'verifie';
+  $('iaBouton').textContent = e === 'prete' ? 'Supprimer l’IA' : cours ? 'Annuler le téléchargement' : 'Installer l’IA';
+  $('iaBouton').onclick = () => { if (e === 'absente') installerIA(); else demander(e === 'prete' ? 'Supprimer l’IA ?' : 'Annuler le téléchargement ?', e === 'prete' ? `Tu récupères ${IA.taille}. Tes recettes restent.` : 'Il faudra recommencer depuis le début.', 'Garder', e === 'prete' ? 'Supprimer' : 'Annuler', () => { }), $('qNon').onclick = () => { $('question').close(); Natif.brainRemove(); setTimeout(suivreIA, 300); }; };
+  clearTimeout(suivreIA.t);
+  if (cours) suivreIA.t = setTimeout(suivreIA, 1500);
+}
+/** Proposée une seule fois, à la première recette lue dans une vidéo. */
+function proposerIA() { if (!mem.get('iaVue') && IA.lire().etat === 'absente') { mem.set('iaVue', 1); return true; } return false; }
 
 // ---------- mises à jour
 let maj = null;

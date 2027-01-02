@@ -24,6 +24,8 @@ android {
         // -PserveurTest=http://… : seulement pour essayer une mise à jour en local.
         buildConfigField 'String', 'API', "\"${findProperty('serveurTest') ?: 'https://api.github.com'}\""
         manifestPlaceholders = [clair: findProperty('serveurTest') ? 'true' : 'false']
+        // -PprocesseurIA=x86_64 : seulement pour essayer dans un émulateur.
+        buildConfigField 'String', 'IA_ABI', "\"${findProperty('processeurIA') ?: 'arm64-v8a'}\""
         buildConfigField 'String', 'COMMIT', "\"${findProperty('commit') ?: ''}\""
         buildConfigField 'String', 'UPDATE_REPO', "\"${findProperty('depot') ?: 'SkyCryIndustries/jess-recipes'}\""
         buildConfigField 'String', 'UPDATE_FILE', "\"${findProperty('fichierMaj') ?: 'Jess-Recipes-Android.apk'}\""
@@ -54,5 +56,6 @@ android {
 // Lecture du texte d'une photo, sur le téléphone (modèle inclus dans l'app).
 dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.18.1'   // fait tourner l'IA téléchargée
     implementation 'com.google.mlkit:genai-prompt:1.0.0'        // IA intégrée au téléphone, si elle existe
 }

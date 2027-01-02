@@ -108,7 +108,7 @@ h2{font-size:23px}
 #saisie .barre{flex:none}
 .pied{padding:10px 20px calc(var(--bas) + 12px);background:var(--fond)}
 .pied .b{width:100%}
-#reglages p{margin:0 0 16px}#reglages h2{margin-top:6px}#notifBloc{margin-top:36px}
+#reglages p{margin:0 0 16px}#reglages h2{margin-top:6px}#notifBloc,#iaBloc{margin-top:36px}#iaBarre{margin:0 0 16px}
 
 #langues{margin:0 0 26px}#langues button{font-size:16px}
 .vide-h{flex:1}
